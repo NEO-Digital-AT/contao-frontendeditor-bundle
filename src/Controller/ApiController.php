@@ -16,6 +16,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Neo\FrontendEditorBundle\Backend\BackendStyles;
 use Neo\FrontendEditorBundle\Content\FieldWriter;
+use Neo\FrontendEditorBundle\Content\IncludedElements;
 use Neo\FrontendEditorBundle\Content\PageStructure;
 use Neo\FrontendEditorBundle\Content\SourceMap\TextSources;
 use Neo\FrontendEditorBundle\Content\WriteStatus;
@@ -64,6 +65,7 @@ final class ApiController
         private readonly InsertTagParser $insertTags,
         private readonly ElementPlaces $places,
         private readonly PostTypes $postTypes,
+        private readonly IncludedElements $included,
         #[Autowire('%contao.csrf_token_name%')]
         private readonly string $tokenName,
     ) {
@@ -98,6 +100,29 @@ final class ApiController
         $structure = $this->structure->forPage($id);
 
         return null === $structure ? ErrorResponse::notFound($this->logger) : $this->json(['success' => true] + $structure);
+    }
+
+    /**
+     * The elements the page shows from somewhere else, included through an
+     * insert tag (IncludedElements), grouped by the element of the page that
+     * shows them. Query "ids": "id.host,…" as the editor finds them on the
+     * page (host 0: none).
+     */
+    #[Route('/page/{id<\d+>}/included', name: 'neo_frontend_editor_page_included', methods: ['GET'])]
+    public function included(int $id, Request $request): Response
+    {
+        if (!$this->access->has(Permission::EditMode)) {
+            return ErrorResponse::forbidden($this->logger);
+        }
+
+        if (!$this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_PAGE, $id)) {
+            return ErrorResponse::notFound($this->logger);
+        }
+
+        $hosts = IncludedElements::parse((string) $request->query->get('ids', ''));
+        $byHost = [] === $hosts ? [] : $this->included->byHost($hosts, $id);
+
+        return $this->json(['success' => true, 'groups' => [] === $byHost ? [] : $this->structure->included($byHost)]);
     }
 
     /**

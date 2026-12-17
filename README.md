@@ -71,7 +71,7 @@ Editor** → **Front end editing allowed**.
 
 ## Documentation
 
-The full documentation comes with the extension: [docs/en/README.md](docs/en/README.md).
+The full documentation is in the repository of the extension, not in the installed package (its screenshots would make it large): [docs/en/README.md](docs/en/README.md).
 
 - [Installation](docs/en/installation.md) – requirements, updating, removing
 - [Setup](docs/en/setup.md) – user groups, licence, translation service, AI
@@ -89,7 +89,9 @@ composer install
 composer test
 ```
 
-The CI workflow `.github/workflows/tests.yml` runs the tests on PHP 8.2 to 8.5 (PHP 8.2 with Contao 5.3 and PHPUnit 10.5) and checks `composer.json` with `composer validate`. To test against an existing Contao installation instead, point `NEO_TEST_AUTOLOAD` to its `vendor/autoload.php`.
+The CI workflow `.github/workflows/tests.yml` runs the tests on PHP 8.2 to 8.6 (PHP 8.2 with Contao 5.3 and PHPUnit 10.5) and checks `composer.json` with `composer validate`. To test against an existing Contao installation instead, point `NEO_TEST_AUTOLOAD` to its `vendor/autoload.php`.
+
+A browser test of the view **Languages** runs against a Contao installation with the editor (Playwright): `tests/e2e/README.md`.
 
 ## License
 
@@ -179,7 +181,7 @@ Bereich **Frontend Editor** → **Frontend-Bearbeitung erlaubt**.
 
 ## Dokumentation
 
-Die vollständige Dokumentation liegt der Erweiterung bei: [docs/de/README.md](docs/de/README.md).
+Die vollständige Dokumentation steht im Repository der Erweiterung, nicht im installierten Paket (die Bildschirmfotos würden es groß machen): [docs/de/README.md](docs/de/README.md).
 
 - [Installation](docs/de/installation.md) – Voraussetzungen, Aktualisieren, Entfernen
 - [Einrichtung](docs/de/setup.md) – Benutzergruppen, Lizenz, Übersetzungsdienst, KI
@@ -197,7 +199,9 @@ composer install
 composer test
 ```
 
-Der CI-Ablauf `.github/workflows/tests.yml` führt die Tests unter PHP 8.2 bis 8.5 aus (PHP 8.2 mit Contao 5.3 und PHPUnit 10.5) und prüft `composer.json` mit `composer validate`. Gegen eine bestehende Contao-Installation testen: `NEO_TEST_AUTOLOAD` auf deren `vendor/autoload.php` setzen.
+Der CI-Ablauf `.github/workflows/tests.yml` führt die Tests unter PHP 8.2 bis 8.6 aus (PHP 8.2 mit Contao 5.3 und PHPUnit 10.5) und prüft `composer.json` mit `composer validate`. Gegen eine bestehende Contao-Installation testen: `NEO_TEST_AUTOLOAD` auf deren `vendor/autoload.php` setzen.
+
+Ein Browsertest der Ansicht **Sprachen** läuft gegen eine Contao-Installation mit dem Editor (Playwright): `tests/e2e/README.md`.
 
 ## Lizenz
 

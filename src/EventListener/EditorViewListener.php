@@ -7,6 +7,7 @@ namespace Neo\FrontendEditorBundle\EventListener;
 use Contao\Backend;
 use Contao\Config;
 use Contao\PageModel;
+use Neo\FrontendEditorBundle\Documentation;
 use Neo\FrontendEditorBundle\EditMode;
 use Neo\FrontendEditorBundle\EditorAssets;
 use Neo\FrontendEditorBundle\Settings;
@@ -41,10 +42,14 @@ final class EditorViewListener
         // Language versions (Plus) and writing aid (Pro)
         'languages', 'languages_of', 'main_language', 'translate_page', 'summary', 'article_missing', 'post_missing', 'parent_missing', 'apply_all',
         'status_current', 'status_outdated', 'status_missing', 'status_unlinked', 'outdated_short', 'mark_current',
-        'adopt', 'adopt_main', 'adopt_main_denied', 'link_element', 'unlink', 'apply_save', 'discard', 'missing_in', 'no_counterpart', 'proposal_note',
+        'adopt', 'adopt_main', 'unlink', 'apply_save', 'discard', 'missing_in', 'proposal_note',
+        'compare_with', 'status_empty', 'empty_element', 'show_more', 'show_less', 'gallery_images', 'image_missing', 'more_images',
+        'assign', 'assign_title', 'assign_intro', 'assign_none', 'assign_confirm', 'assigned', 'unlinked', 'boot_loading', 'boot_ready',
         'writing_aid', 'writing_aid_of', 'ai', 'writing_aid_note', 'for', 'search_term', 'create_proposals', 'proposal_n',
         'apply', 'requests_left', 'plus', 'plus_intro', 'plus_languages', 'plus_translate', 'plus_outdated', 'enter_license',
-        'changelanguage_missing', 'error.translate_not_configured', 'error.ai_not_configured', 'error.ai_limit_reached',
+        // No translation service yet: what is missing, and the way to set it up
+        'tr_missing_title', 'tr_missing_access', 'tr_missing_settings', 'tr_missing_admin', 'tr_missing_open_access', 'tr_missing_open_settings',
+        'changelanguage_missing', 'error.ai_not_configured', 'error.ai_limit_reached',
         'service_azure', 'service_deepl', 'service_ai',
         // Language versions in step (Plus): the questions after an action on an element (ElementSync)
         'sync_new_title', 'sync_new_text', 'sync_create', 'sync_link', 'sync_link_choose', 'sync_link_none', 'sync_none',
@@ -98,7 +103,8 @@ final class EditorViewListener
         // Templates, modules, layout, form fields (Basic)
         'info', 'info_of', 'id_label', 'templates', 'template_studio', 'template_studio_open', 'template_customize', 'template_edit_file',
         'source_contao', 'source_extension', 'source_custom', 'source_theme', 'source_unknown', 'style_hint_title', 'style_hint_class',
-        'style_hint_own', 'style_hint_add', 'item_module', 'edit_texts', 'module_everywhere', 'included_everywhere',
+        'style_hint_own', 'style_hint_add', 'item_module', 'edit_texts', 'module_everywhere', 'included_everywhere', 'included_edit',
+        'included_fixed', 'included_content', 'included_short', 'stored_on', 'included_chip', 'open_stored_page', 'included_assign_there',
         'edit_text', 'saves_into', 'needs_pro', 'no_permission', 'menu_text', 'menu_image', 'menu_link', 'article_named', 'article_settings', 'change_image', 'caption_text', 'remove_image', 'image_template', 'edit_link', 'edit_link_text', 'open_link', 'link_template', 'insert_before', 'insert_after', 'module_note', 'unsaved_title', 'unsaved_text', 'unsaved_cancel', 'change_unmapped',
         'reason_field', 'reason_record', 'reason_module', 'reason_unmapped', 'reason_navigation', 'reason_post',
         'reason_other', 'reason_template', 'item_field', 'item_comment', 'item_post', 'edit_module', 'edit_field',
@@ -106,7 +112,7 @@ final class EditorViewListener
         'tpl_group_page', 'tpl_page_layout', 'tpl_group_modules', 'tpl_group_elements', 'tpl_group_parts',
         'layout_edit', 'layout_of', 'resize_panel', 'missing_title', 'missing_intro', 'missing_other',
         'field_insert_after', 'field_delete', 'field_new', 'field_delete_confirm', 'nested_content', 'nested_content_untitled',
-        'guide', 'guide_title', 'guide_hint', 'guide_open', 'guide_select_title', 'guide_select', 'guide_links_title', 'guide_links',
+        'guide', 'guide_title', 'guide_hint', 'guide_open', 'guide_docs', 'guide_docs_note', 'guide_select_title', 'guide_select', 'guide_links_title', 'guide_links',
         'guide_menu_title', 'guide_menu', 'guide_panel_title', 'guide_panel', 'guide_languages_title', 'guide_languages', 'guide_keys_title', 'guide_keys', 'follow_hint', 'key_ctrl', 'key_enter', 'key_delete', 'spelling_hint',
         'lv_title', 'lv_intro', 'lv_main', 'lv_main_badge', 'lv_name', 'lv_alias', 'lv_alias_hint', 'lv_place', 'lv_place_after', 'lv_place_first', 'lv_missing', 'lv_choose', 'lv_create', 'lv_skip', 'lv_proposal', 'lv_untranslated', 'lv_no_right', 'lv_no_link', 'lv_done', 'lv_failed', 'lv_reason_forbidden', 'lv_reason_place', 'lv_reason_failed', 'lv_finish', 'lv_retry', 'lv_auto', 'lv_auto_untranslated', 'lv_others', 'lv_open', 'lv_note', 'lv_name_missing',
     ];
@@ -158,6 +164,7 @@ final class EditorViewListener
         private readonly Settings $settings,
         private readonly Packages $packages,
         private readonly EditorAssets $assets,
+        private readonly Documentation $documentation,
         private readonly TranslatorInterface $translator,
         private readonly Environment $twig,
         #[Autowire('%contao.backend.route_prefix%')]
@@ -198,6 +205,8 @@ final class EditorViewListener
             'title' => (string) ($page->pageTitle ?: $page->title),
             'config' => $config,
             'script' => $this->assets->url('editor.js'),
+            'boot_styles' => $this->assets->url('boot.css'),
+            'loading' => $this->translator->trans('editor.boot_loading', [], 'neo_frontend_editor', $locale),
         ]));
 
         $response->headers->set('Content-Type', 'text/html; charset=UTF-8');
@@ -238,6 +247,8 @@ final class EditorViewListener
             'styles' => [$backend.'/frontend-editor/backend-styles', $this->assets->url('editor.css')],
             'cookie' => EditMode::COOKIE,
             'lang' => $locale,
+            // The documentation on the web (not in the installed package), in the user's language; null without an address.
+            'docs' => $this->documentation->url($locale),
             'texts' => $texts,
             'plurals' => $plurals,
             'icons' => $this->icons(),

@@ -3,7 +3,7 @@ titel: Fehlersuche
 kurzfassung: Häufige Probleme mit dem NEO Frontend Editor – Anzeichen, Ursache und Lösung.
 zielgruppe: betrieb
 sprache: de
-stand: 2026-11-14
+stand: 2026-12-17
 ---
 
 # Fehlersuche
@@ -61,7 +61,7 @@ Bei Modulen, dem Layout, Formularfeldern und Kommentaren nennt die Karte
 | Eine Zeile von **Sprachversionen anlegen** sagt „Für … fehlt das Recht, an dieser Stelle eine Seite anzulegen.“ | Es fehlen *Seite bearbeiten* / *Hierarchie der Seiten ändern* an der übergeordneten Seite, der Pagemount dieser Sprache oder das Feldrecht Seitenname | Siehe *Sprachversionen* unter [Rechte](permissions.md). |
 | Eine Sprachversion konnte wegen ihres Alias nicht angelegt werden | Den Alias gibt es in dieser Sprache schon | **Erneut versuchen** mit einem anderen Alias. |
 | „Für Sprachversionen braucht es die Erweiterung changelanguage.“ | changelanguage ist nicht installiert | `terminal42/contao-changelanguage` installieren. |
-| „Für Übersetzungen fehlt ein Übersetzungsdienst: in den Einstellungen … wählen …“ | Kein Übersetzungsdienst eingerichtet, oder der gewählte hat seinen Zugang verloren | Unter *Zugänge und Lizenzen* Azure Translator, DeepL oder die KI-Verbindung einrichten und in den Einstellungen des Editors wählen. |
+| Dialog **Kein Übersetzungsdienst eingerichtet** beim Übersetzen | Kein Übersetzungsdienst eingerichtet, oder der gewählte hat seinen Zugang verloren bzw. (KI-Verbindung) kein Modell | **Schlüssel hinterlegen** im Dialog führt zu *Zugänge und Lizenzen* (Azure Translator, DeepL oder die KI-Verbindung), **Einstellungen öffnen** zu den Einstellungen des Editors; ohne diese Knöpfe richtet der Administrator ihn ein. Danach erneut klicken. |
 | „… ist gerade nicht erreichbar“ (mit dem Namen des Dienstes) | Der Server der Website erreicht den Dienst nicht | **Verbindung prüfen** im Abschnitt des Dienstes; der Server muss ausgehende HTTPS-Verbindungen aufbauen dürfen. |
 | „Azure Translator hat die Übersetzung abgelehnt …“ | Schlüssel oder Region falsch, oder die Ressource ist keine Translator-Ressource | Im Azure-Portal prüfen; **Verbindung prüfen**. |
 | „DeepL hat die Übersetzung abgelehnt …“ | Schlüssel falsch, die Zeichen des Abrechnungszeitraums aufgebraucht, oder DeepL bietet eine der beiden Sprachen nicht an | **Verbindung prüfen** im Abschnitt **DeepL** zeigt den Grund. |

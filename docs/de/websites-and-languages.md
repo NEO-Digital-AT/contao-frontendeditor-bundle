@@ -3,7 +3,7 @@ titel: Mehrere Websites und Sprachen
 kurzfassung: Wie der Editor mehrere Websites und die Sprachversionen einer Website auseinanderhält und wie die Benutzergruppen dafür eingerichtet werden.
 zielgruppe: betrieb
 sprache: de
-stand: 2026-11-14
+stand: 2026-12-17
 ---
 
 # Mehrere Websites und Sprachen
@@ -65,8 +65,9 @@ Editor nichts zum Bearbeiten an.
   Beitrags.
 - Die Hauptsprache ist die Sprache des Startpunkts, bei dem **Sprachen-Fallback**
   gesetzt ist.
-- Die Elemente der Sprachversionen verknüpft der Editor selbst (Ansicht
-  **Sprachen** → **Verknüpfen**, **Element übernehmen** oder, für ein Element,
+- Die Elemente der Sprachversionen ordnet der Editor selbst zu, soweit er sie
+  erkennt; den Rest ordnen Sie in der Ansicht **Sprachen** zu (**Element
+  zuordnen**, **Element übernehmen** oder, für ein Element,
   das zuerst in einer Sprachversion geschrieben wurde, **In (Hauptsprache)
   übernehmen**). Diese Verknüpfungen erscheinen in der Backend-Liste
   **Übersetzungen**.

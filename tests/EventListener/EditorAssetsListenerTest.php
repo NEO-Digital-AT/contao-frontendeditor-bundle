@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class EditorAssetsListenerTest extends TestCase
 {
@@ -80,9 +81,22 @@ final class EditorAssetsListenerTest extends TestCase
             $response->headers->set('Content-Security-Policy', $csp);
         }
 
-        $listener = new EditorAssetsListener($this->editMode($user ? Users::admin() : null), new CspHandlerFactory(new CspParser(new PolicyManager())));
+        $listener = new EditorAssetsListener($this->editMode($user ? Users::admin() : null), $this->cspHandlerFactory());
         $listener(new ResponseEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST, $response));
 
         return $response;
+    }
+
+    /** Contao's factory as each version builds it: since 5.7.19 with the URL generator for reports of violations. */
+    private function cspHandlerFactory(): CspHandlerFactory
+    {
+        $parser = new CspParser(new PolicyManager());
+        $second = (new \ReflectionMethod(CspHandlerFactory::class, '__construct'))->getParameters()[1] ?? null;
+
+        if (null !== $second && UrlGeneratorInterface::class === (string) $second->getType()) {
+            return new CspHandlerFactory($parser, $this->createStub(UrlGeneratorInterface::class));
+        }
+
+        return new CspHandlerFactory($parser);
     }
 }

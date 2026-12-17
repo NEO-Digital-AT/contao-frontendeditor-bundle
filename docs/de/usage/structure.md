@@ -1,9 +1,9 @@
 ---
 titel: Struktur ändern
-kurzfassung: Elemente einfügen, verschieben, duplizieren, ausblenden und löschen, Artikel anlegen, Elemente in einem Akkordeon, einem Slider oder einer Elementgruppe.
+kurzfassung: Elemente einfügen, verschieben, duplizieren, ausblenden und löschen, Artikel anlegen, Elemente in einem Akkordeon, einem Slider oder einer Elementgruppe, eingebundene Elemente.
 zielgruppe: anwender
 sprache: de
-stand: 2026-11-14
+stand: 2026-12-17
 ---
 
 # Struktur ändern
@@ -82,6 +82,30 @@ Akkordeon „…“**.
 - Abschnitte eines geschlossenen Akkordeons sind auf der Seite nicht sichtbar;
   sie sind über die Seitenleiste erreichbar.
 
+## Eingebundene Elemente
+
+Manche Seiten zeigen Elemente, die auf einer anderen Seite gespeichert sind:
+Ein Modul, sein Template oder ein Text bindet sie mit einem Insert-Tag ein
+(`{{insert_content::…}}`), etwa Kästen, die auf einer versteckten Seite gepflegt
+und je Sprache mit `{{iflng::…}}` gewählt werden. Steht das einbindende Element
+in einem Artikel der Seite, zeigt die Seitenleiste die eingebundenen Elemente
+als eigene Gruppe nach ihm: **Eingebunden in Modul: … · gespeichert auf „…“**.
+
+![Die Gruppe „Eingebunden in Modul: Drei Vorteile · gespeichert auf „Bausteine““ in der Seitenleiste (Rahmen 1) und das gewählte Element auf der Seite (Rahmen 2).](bilder/included-elements.png)
+
+- Auf der Seite werden sie gewählt und bearbeitet wie jedes andere Element:
+  Überschrift, Text, Bild und **Alle Felder**. Die Änderung gilt überall, wo das
+  Element erscheint; der Editor weist beim Bearbeiten darauf hin.
+- Duplizieren, Verschieben, Ausblenden und Löschen sind aus: Das Element gehört
+  zur Seite, auf der es gespeichert ist. Das Menü nennt diese Seite. Dasselbe
+  gilt für die Elemente in einem eingebundenen Akkordeon oder einer
+  eingebundenen Elementgruppe, und dort lässt sich kein Element einfügen.
+- Der Editor bleibt beim Inhalt der Artikel. Was das Seitenlayout einbindet
+  (Kopf, Fuß, ein Popup), bearbeitet er nicht, ebenso wenig Texte, die fest im
+  Template eines Moduls stehen.
+- Die Sprachversionen eingebundener Elemente: siehe
+  [Sprachen](languages.md#eingebundene-elemente).
+
 ## Häufige Probleme
 
 | Anzeichen | Ursache | Lösung |
@@ -90,3 +114,5 @@ Akkordeon „…“**.
 | Der gebrauchte Elementtyp wird nicht angeboten | Er gehört nicht zu den Elementtypen, die Ihre Gruppe nutzen darf, oder er darf nicht in dieses Element gesetzt werden | Beim Administrator nachfragen. |
 | Ein Element lässt sich nicht an eine andere Stelle verschieben | Elemente bewegen sich nur innerhalb der Artikel der Seite oder innerhalb ihres eigenen Akkordeons, Sliders oder ihrer Gruppe | An der neuen Stelle duplizieren und das alte löschen. |
 | Ein gelöschtes Element soll zurück | – | Backend → **Wiederherstellen**. |
+| Ein Bereich der Seite lässt sich nicht wählen | Er gehört zum Seitenlayout (Kopf, Fuß, Popup) oder steht fest im Template eines Moduls | Im Backend ändern (Layout, Modul oder Template). |
+| Ein eingebundenes Element lässt sich nicht löschen oder verschieben | Es ist auf einer anderen Seite gespeichert | Dort ändern; die Seite steht im Menü des Elements. |

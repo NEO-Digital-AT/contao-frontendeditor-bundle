@@ -48,6 +48,12 @@ final class ErrorResponse
         return $response;
     }
 
+    /** The request contradicts the state of the records (e.g. an element linked already); the message says how to go on. */
+    public static function conflict(LoggerInterface $logger, string $code, string $message): JsonResponse
+    {
+        return self::create($logger, Response::HTTP_CONFLICT, $code, $message);
+    }
+
     /**
      * A service the function needs is not available (not configured, not
      * reachable, limit of the day reached); the message says which.

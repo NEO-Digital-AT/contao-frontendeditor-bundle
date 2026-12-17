@@ -18,6 +18,7 @@ use Contao\Validator;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Neo\BasicBundle\Access\AccessPage;
+use Neo\BasicBundle\Translation\Translators;
 use Neo\FrontendEditorBundle\Ai\WritingAid;
 use Neo\FrontendEditorBundle\Content\SourceMap\TextSources;
 use Neo\FrontendEditorBundle\Controller\StyleController;
@@ -212,6 +213,69 @@ final class PageStructure
         return $groups;
     }
 
+    /**
+     * Groups of the elements the page shows from somewhere else
+     * (IncludedElements::byHost()): one group per host, the element of the
+     * page that shows them (null: none, e.g. a module of the layout), each
+     * followed by the groups of elements in its elements. An included
+     * element is edited where it is shown; it stays where it is stored, so
+     * it and the elements in it cannot be moved, copied, hidden or deleted
+     * here, and nothing is inserted into it: that would change every page
+     * that shows it.
+     *
+     * @param array<int, list<array<string, mixed>>> $byHost host ID (0: none) => rows of tl_content
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function included(array $byHost): array
+    {
+        $this->prepare();
+        $pages = [];
+        $articles = [];
+        $groups = [];
+
+        foreach ($byHost as $host => $rows) {
+            $elements = [];
+            $nested = [];
+
+            foreach ($rows as $row) {
+                $pageId = $this->places->pageOf($row);
+                $page = $pages[$pageId] ??= PageModel::findWithDetails($pageId);
+                $articleId = 'tl_article' === $row['ptable'] ? (int) $row['pid'] : 0;
+                $articles[$articleId] ??= $articleId > 0 ? (string) $this->db->fetchOne('SELECT title FROM tl_article WHERE id = ?', [$articleId]) : '';
+                $language = (string) $page?->language;
+
+                $fixed = [
+                    'included' => ['page' => (string) $page?->title, 'pageId' => $pageId, 'article' => $articles[$articleId]],
+                    'canMove' => false,
+                    'canCopy' => false,
+                    'canToggle' => false,
+                    'canDelete' => false,
+                ];
+                $elements[] = $fixed + $this->element($row, $language) + ['translation' => $this->translationOf($row)];
+
+                // The elements inside it are stored with it: the same holds for them, and nothing is inserted there.
+                foreach ($this->nestedGroups([$row], $language, $articleId, $this->languagesOf($pageId), $pageId) as $group) {
+                    $group['canCreate'] = false;
+                    $group['elements'] = array_map(static fn (array $element): array => $fixed + $element, $group['elements']);
+                    $nested[] = $group;
+                }
+            }
+
+            $groups[] = [
+                'id' => 'i:'.$host,
+                'kind' => 'included',
+                'parentId' => $host > 0 ? $host : null,
+                'canCreate' => false,
+                'elements' => $elements,
+            ];
+
+            array_push($groups, ...$nested);
+        }
+
+        return $groups;
+    }
+
     /** Whether elements of this type contain elements (Contao's nested fragments). */
     private function supportsNesting(string $type): bool
     {
@@ -259,7 +323,7 @@ final class PageStructure
             'type' => $type,
             'typeLabel' => (string) ($GLOBALS['TL_LANG']['CTE'][$type][0] ?? $type),
             'invisible' => (bool) $row['invisible'],
-            'summary' => $this->summary((string) ($headline['value'] ?? ''), (string) ($row['text'] ?? ''), $image),
+            'summary' => $this->summary((string) ($headline['value'] ?? ''), (string) ($row['text'] ?? ''), $image, $row),
             'canUpdate' => $canUpdate,
             ...$this->access->structureRights($row),
             'fields' => $fields,
@@ -296,6 +360,8 @@ final class PageStructure
             'changelanguageMissing' => $plus && $mayLanguages && !$this->versions->isAvailable() && $this->rootLanguages() > 1,
             'translate' => $plus && $this->access->has(Permission::Translate),
             'translateReady' => $this->translation->isReady(),
+            // What is missing before translating, with the back-end page to set it up where the user may open it.
+            'translateSetup' => $plus && $this->access->has(Permission::Translate) ? $this->translationSetup() : null,
             // Named at every proposal: a machine translation by this service.
             'translateService' => $this->translation->service(),
             'writingAid' => $pro && $this->access->has(Permission::EditContent),
@@ -320,6 +386,31 @@ final class PageStructure
             'design' => $this->access->has(Permission::EditDesign),
             'canOpenAccess' => AccessPage::canOpen(),
         ];
+    }
+
+    /**
+     * Why no translation can be requested yet ("access": a key on "Access keys
+     * and licences", "settings": the settings of the editor) and the query of
+     * the back-end page where that is done, null if this user may not open it
+     * (the note then asks for the administrator). Null when nothing is missing.
+     *
+     * @return array{step: string, url: string|null}|null
+     */
+    private function translationSetup(): array|null
+    {
+        $missing = $this->translation->missing();
+
+        if ('access' === $missing) {
+            $service = $this->translation->service();
+
+            return ['step' => 'access', 'url' => AccessPage::canOpen() ? '?do='.AccessPage::MODULE.('' !== $service ? '#pal_'.Translators::legend($service) : '') : null];
+        }
+
+        if ('settings' === $missing) {
+            return ['step' => 'settings', 'url' => $this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, Settings::MODULE) ? '?do='.Settings::MODULE : null];
+        }
+
+        return null;
     }
 
     /**
@@ -678,12 +769,44 @@ final class PageStructure
     }
 
     /** @param array<string, mixed>|null $image */
-    private function summary(string $headline, string $text, array|null $image): string
+    /**
+     * @param array<string, mixed> $row
+     */
+    /** @var array<string, string> names of modules and forms, per request */
+    private array $names = [];
+
+    /**
+     * The name of the module or form an element shows, or the text of its HTML code.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function reference(array $row): string
+    {
+        foreach (['module' => ['tl_module', 'name'], 'form' => ['tl_form', 'title']] as $field => [$table, $column]) {
+            $id = (int) ($row[$field] ?? 0);
+
+            if ($id > 0 && \in_array((string) ($row['type'] ?? ''), [$field, $field.'s'], true)) {
+                return $this->names[$table.'.'.$id] ??= (string) $this->db->fetchOne('SELECT '.$column.' FROM '.$table.' WHERE id = ?', [$id]);
+            }
+        }
+
+        $code = (string) ($row['html'] ?? '');
+
+        return '' !== $code ? trim(strip_tags(str_replace('><', '> <', $code))) : '';
+    }
+
+    private function summary(string $headline, string $text, array|null $image, array $row = []): string
     {
         $summary = '' !== trim($headline) ? $headline : trim(strip_tags(str_replace('><', '> <', $text)));
 
         if ('' === $summary && null !== $image) {
             $summary = '' !== $image['alt'] ? $image['alt'] : basename($image['path']);
+        }
+
+        // Elements without text of their own (a module, a form, HTML code): what they show, so two of them can be told
+        // apart, e.g. when one is assigned to another in the language view.
+        if ('' === $summary) {
+            $summary = $this->reference($row);
         }
 
         $summary = html_entity_decode((string) preg_replace('/\s+/', ' ', $summary), ENT_QUOTES | ENT_HTML5, 'UTF-8');

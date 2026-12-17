@@ -744,10 +744,13 @@
     const isPost = (group) => group?.kind === 'post';
     // Elements in an element (accordion, slider, element group …) form a group of their own.
     const isNested = (group) => group?.kind === 'nested';
+    // Elements the page shows from somewhere else (an insert tag in a template, a module or a text): a group of their
+    // own after the element that shows them (parentId), or at the end for the layout (no element shows them).
+    const isIncluded = (group) => group?.kind === 'included';
     const groupById = (id) => (state.structure?.articles || []).find((group) => String(group.id) === String(id)) || null;
     const topOf = (group) => (isPost(group) ? { parent: group.postId } : isNested(group) ? { parent: group.parentId } : { article: group.id });
     // Elements move within the articles of the page, within one post, or within the element that contains them.
-    const sameContainer = (a, b) => Boolean(a && b) && (isPost(a) || isPost(b) || isNested(a) || isNested(b) ? a === b : true);
+    const sameContainer = (a, b) => Boolean(a && b) && (isPost(a) || isPost(b) || isNested(a) || isNested(b) || isIncluded(a) || isIncluded(b) ? a === b : true);
 
     // ------------------------------------------------------------------ the closed areas: view and page
 
@@ -852,6 +855,45 @@
 
     root.append(view, resizer, toast, working, live);
     document.documentElement.style.overflow = 'hidden';
+
+    // The loading screen of the view (view.html.twig): its bar follows the start, it goes once the page can be edited.
+    const boot = document.getElementById('nfe-boot');
+    let booted = !boot;
+
+    if (boot) {
+        boot.dataset.colorScheme = prefersDark ? 'dark' : 'light';
+        // Never in the way for good, even if a step of the start does not come back.
+        window.setTimeout(() => bootDone(false), 30000);
+    }
+
+    function bootStep(percent) {
+        const bar = boot?.querySelector('[role="progressbar"]');
+
+        if (booted || !bar) {
+            return;
+        }
+
+        const now = Math.max(Number(bar.getAttribute('aria-valuenow')) || 0, percent);
+
+        bar.setAttribute('aria-valuenow', String(now));
+        bar.firstElementChild.style.width = now + '%';
+    }
+
+    function bootDone(ready = true) {
+        if (booted) {
+            return;
+        }
+
+        bootStep(100);
+        booted = true;
+        boot.classList.add('nfe-boot--done');
+        boot.removeAttribute('role');
+        window.setTimeout(() => boot.remove(), 300);
+
+        if (ready) {
+            announce(t('boot_ready'));
+        }
+    }
     document.body.style.margin = '0';
     document.body.append(host);
 
@@ -2347,7 +2389,9 @@
         const article = articleOf(id);
         const list = article ? article.elements : [];
         const index = list.findIndex((element) => element.id === id);
-        const denied = (allowed) => (allowed ? {} : { disabled: true, reason: t('no_permission') });
+        // An included element stays where it is stored: it is moved, copied, hidden or deleted there.
+        const fixed = data.included ? { disabled: true, reason: t('included_fixed', { page: data.included.page }) } : null;
+        const denied = (allowed) => (allowed ? {} : fixed || { disabled: true, reason: t('no_permission') });
         const items = [];
 
         if (inlineTargets(id, data).length && data.canUpdate) {
@@ -3423,6 +3467,9 @@
         } else if (targets.some((target) => target.source?.included)) {
             // "Include element": the original is changed, on every page that shows it.
             showToast(t('included_everywhere'), null, 'note');
+        } else if (state.editing.id && elementData(state.editing.id)?.included) {
+            // Shown here by an insert tag: stored on another page, changed wherever it appears.
+            showToast(t('included_edit', { page: elementData(state.editing.id).included.page }), null, 'note');
         }
 
         showEditedPart();
@@ -5752,6 +5799,44 @@
         }
     }
 
+    // Whether a translation can be requested. Without a translation service the server is asked again (it may have
+    // been set up in the back end meanwhile); if it is still missing, a dialog says what is missing and, for users
+    // who may open that page of the back end, leads there.
+    async function translationReady() {
+        if (editions().translateReady) {
+            return true;
+        }
+
+        try {
+            const data = await api('/page/' + config.page);
+
+            if (state.structure?.editions && data.editions) {
+                for (const key of ['translateReady', 'translateService', 'translateSetup']) {
+                    state.structure.editions[key] = data.editions[key];
+                }
+            }
+        } catch (e) {
+            // The dialog below says what is known.
+        }
+
+        if (editions().translateReady) {
+            return true;
+        }
+
+        const setup = editions().translateSetup || { step: 'access', url: null };
+
+        await openDialog({
+            title: t('tr_missing_title'),
+            text: t(setup.url ? 'tr_missing_' + setup.step : 'tr_missing_admin'),
+            buttons: setup.url ? [
+                { label: t('tr_missing_open_' + setup.step), value: () => { window.open(config.backend + setup.url, '_blank', 'noopener'); }, primary: true },
+                { label: t('close'), value: null },
+            ] : [{ label: t('close'), value: null, primary: true }],
+        });
+
+        return false;
+    }
+
     // Proposals of the translation service for the given texts (null: every one the user may change).
     async function proposeTranslation(addresses) {
         const tr = state.translation;
@@ -5760,10 +5845,7 @@
             return;
         }
 
-        if (!editions().translateReady) {
-            tr.message = t('error.translate_not_configured');
-            renderTranslation();
-
+        if (!(await translationReady())) {
             return;
         }
 
@@ -6033,7 +6115,7 @@
                 choice('nfe-tr-language', t('tr_into'), data.languages.filter((version) => version.page !== tr.source), tr.page, (page) => switchTranslation(tr.source, page)),
             ]),
             // Highlighted until something is translated or changed; then Save is the next step.
-            machine ? button(t('tr_propose_all'), { icon: 'translate', className: translationDirty() ? '' : 'nfe-button--primary', action: 'tr-propose-all', onclick: () => proposeTranslation(null) }) : null,
+            machine ? button(t('tr_propose_all'), { icon: 'translate', className: translationDirty() || !ed.translateReady ? '' : 'nfe-button--primary', action: 'tr-propose-all', onclick: () => proposeTranslation(null) }) : null,
         ]));
 
         const body = h('div', { class: 'nfe-tr__body' });
@@ -6368,17 +6450,18 @@
         return null;
     }
 
+    // The language view, seen from the page that is open: its elements on the left in their order, on the right the
+    // element of the other language that belongs to each (wherever it stands there), or a note that it is missing.
     async function openLanguages(target = null) {
-        const ed = editions();
-        const versions = ed.languages || [];
-        const others = versions.filter((version) => !version.main);
-        const current = versions.find((version) => version.id === config.page && !version.main);
+        const versions = editions().languages || [];
+        // The other languages: every version but the open page, the main language first.
+        const others = versions.filter((version) => version.id !== config.page);
 
         if (!(await settle())) {
             return;
         }
 
-        state.lang = { target: target || current?.id || others[0]?.id, data: null, proposals: new Map(), busy: false };
+        state.lang = { target: others.some((version) => version.id === target) ? target : others[0]?.id, data: null, proposals: new Map(), busy: false, open: new Set() };
         state.view = 'languages';
         openPanel();
         renderPanel();
@@ -6393,9 +6476,15 @@
 
         // The posts shown on the page (the reader of a news, an event …) are compared as well.
         const posts = (state.structure?.articles || []).filter(isPost).map((group) => group.table + ':' + group.postId);
+        // So are the elements it shows from somewhere else, after the element that shows them.
+        const included = (state.structure?.articles || []).filter(isIncluded).flatMap((group) => group.elements.map((element) => element.id + '.' + (group.parentId || 0)));
+        const query = [
+            posts.length ? 'posts=' + encodeURIComponent(posts.join(',')) : '',
+            included.length ? 'included=' + encodeURIComponent(included.join(',')) : '',
+        ].filter(Boolean).join('&');
 
         try {
-            state.lang.data = await api('/languages/' + config.page + '/' + state.lang.target + (posts.length ? '?posts=' + encodeURIComponent(posts.join(',')) : ''));
+            state.lang.data = await api('/languages/' + config.page + '/' + state.lang.target + (query ? '?' + query : ''));
         } catch (error) {
             showToast(error.status ? error.message : t('save_failed'));
         }
@@ -6404,6 +6493,15 @@
             renderLanguages();
         }
     }
+
+    // The name of a language in the view; the main language says so.
+    const versionLabel = (page) => (page.main ? t('main_language', { language: page.name }) : page.name);
+
+    // The rows of all groups, and the side the translations of a row go into and come from.
+    const langRows = () => (state.lang?.data?.groups || []).flatMap((group) => group.rows.map((row) => ({ row, group })));
+    const otherSide = (side) => (side === 'left' ? 'right' : 'left');
+    // The page an element of a row is translated on: its own page for an included element, otherwise the page compared.
+    const rowPage = (row, side) => row.pages?.[side] || state.lang.data[side].id;
 
     // Proposals of "Translate whole page" that are not saved, before another language, leaving the view or loading the
     // page again: Save (apply all), Discard or Cancel (stay). True: go on.
@@ -6414,7 +6512,7 @@
             return true;
         }
 
-        const version = (editions().languages || []).find((entry) => entry.id === lang.target);
+        const version = (editions().languages || []).find((entry) => entry.id === [...lang.proposals.values()][0].page);
         const choice = await openDialog({
             title: t('unsaved_title'),
             text: t('tr_unsaved_proposals', { language: version?.name || '' }),
@@ -6449,6 +6547,15 @@
         state.lang = null;
         renderPanel();
         panel.querySelector('[data-action="languages"]')?.focus();
+
+        // The view links elements on its own (ElementPairing): the states of the structure are loaded again.
+        try {
+            await loadStructure();
+            renderStructure();
+            showHover();
+        } catch (e) {
+            // The states shown stay until the page loads again.
+        }
     }
 
     function renderLanguages() {
@@ -6458,18 +6565,19 @@
         // Drawn again while work runs (one step of the whole page): the focus stays on the same button.
         const focusAction = panel.contains(root.activeElement) ? root.activeElement?.dataset.action : null;
         const versions = ed.languages || [];
-        const main = versions.find((version) => version.main);
-        const title = t('languages_of', { page: data?.main.title || main?.title || '' });
+        const open = versions.find((version) => version.id === config.page);
+        const title = t('languages_of', { page: data?.left.title || open?.title || '' });
 
         const head = h('div', { class: 'nfe-panel__head' }, [
             button(t('back_to_structure'), { icon: 'back', iconOnly: true, onclick: closeLanguages }),
             h('h2', { class: 'nfe-panel__title', text: title }),
+            guideButton(),
             button(t('close'), { icon: 'close', iconOnly: true, onclick: closeLanguages }),
         ]);
 
         const select = h('select', {
             class: 'tl_select',
-            'aria-label': t('languages'),
+            'aria-label': t('compare_with'),
             onchange: async (event) => {
                 const target = Number(event.target.value);
 
@@ -6486,13 +6594,14 @@
                 renderLanguages();
                 reloadLanguages();
             },
-        }, versions.filter((version) => !version.main).map((version) => h('option', { value: version.id, text: version.name, selected: version.id === lang?.target })));
+        }, versions.filter((version) => version.id !== config.page).map((version) => h('option', { value: version.id, text: versionLabel(version), selected: version.id === lang?.target })));
 
-        const rows = data ? data.articles.flatMap((group) => group.rows) : [];
+        const rows = langRows().map(({ row }) => row);
         const counts = { outdated: rows.filter((row) => row.status === 'outdated').length, missing: rows.filter((row) => row.status === 'missing').length };
         const applyAll = lang?.proposals.size ? button(t('apply_all'), { icon: 'save', className: 'nfe-button--primary', action: 'lang-apply-all', onclick: applyAllProposals }) : null;
-        // The main action of the view while translations are behind and no proposals wait for "apply".
-        const translateButton = ed.translate ? button(t('translate_page'), { icon: 'translate', className: counts.outdated && !applyAll ? 'nfe-button--primary' : '', action: 'lang-translate-page', onclick: translatePage }) : null;
+        // The main action of the view while translations are behind and no proposals wait for "apply" (and a
+        // translation service is set up: without one a click only says what is missing).
+        const translateButton = ed.translate ? button(t('translate_page'), { icon: 'translate', className: counts.outdated && !applyAll && ed.translateReady ? 'nfe-button--primary' : '', action: 'lang-translate-page', onclick: translatePage }) : null;
 
         if (translateButton && !data && !lang?.busy) {
             translateButton.disabled = true;
@@ -6506,15 +6615,17 @@
             translateButton.setAttribute('data-keep', '');
         }
 
+        // The page's own texts: its title, the title and description for search engines, in the version translated into
+        // (as the elements: the version; between two versions the right one).
+        const metaPage = data ? data[data.right.main ? 'left' : 'right'].id : null;
         const actions = [
-            // The page's own texts: its title, the title and description for search engines.
-            lang?.target ? button(t('rec_page_meta'), { icon: 'translate', onclick: () => openRecordTranslation('tl_page', main?.id || config.page, lang.target) }) : null,
+            metaPage ? button(t('rec_page_meta'), { icon: 'translate', onclick: () => openRecordTranslation('tl_page', data.main, metaPage) }) : null,
             translateButton,
             applyAll,
         ].filter(Boolean);
         const actionRow = actions.length ? h('div', { class: 'nfe-lang-bar__actions', 'data-fit': '' }, actions) : null;
         const bar = h('div', { class: 'nfe-lang-bar' }, [
-            h('span', { class: 'nfe-lang-bar__pair' }, [t('main_language', { language: main?.name || '' }), h('span', { 'aria-hidden': 'true', text: '→' }), select]),
+            h('span', { class: 'nfe-lang-bar__pair' }, [h('span', { text: open ? versionLabel(open) : '' }), h('span', { 'aria-hidden': 'true', text: '↔' }), select]),
             // While the whole page is translated or all proposals are saved: how far it is.
             lang?.progress ? h('span', { class: 'nfe-lang-bar__summary nfe-loading', role: 'status' }, [
                 h('span', { class: 'nfe-spinner', 'aria-hidden': 'true' }),
@@ -6537,20 +6648,24 @@
         // Nothing in the cards can be used or written in while the work runs.
         body.inert = Boolean(lang?.busy);
 
-        for (const group of data?.articles || []) {
+        if (data) {
+            body.append(h('div', { class: 'nfe-cmp__columns', 'aria-hidden': 'true' }, [h('span', { text: versionLabel(data.left) }), h('span', { text: versionLabel(data.right) })]));
+        }
+
+        for (const group of data?.groups || []) {
             const post = group.kind === 'post';
             const heading = (side) => t(post ? 'post' : 'article', { title: side.title });
 
             body.append(h('div', { class: 'nfe-cmp__article' }, [
-                h('h3', { text: group.main ? heading(group.main) : '' }),
-                h('h3', { text: group.target ? heading(group.target) : t(post ? 'post_missing' : 'article_missing', { language: data.target.name }) }),
+                h('h3', { text: group.left ? heading(group.left) : t(post ? 'post_missing' : 'article_missing', { language: data.left.name }) }),
+                h('h3', { text: group.right ? heading(group.right) : t(post ? 'post_missing' : 'article_missing', { language: data.right.name }) }),
             ]));
 
             // Elements in an element follow it, indented by their depth as in the structure.
             for (const row of group.rows) {
-                const line = h('div', { class: 'nfe-cmp__row' + (row.depth ? ' nfe-cmp__row--nested' : '') }, [
-                    row.main ? mainCard(row) : unlinkedCard(row, group, data),
-                    row.target ? targetCard(row) : missingCard(row, group, data),
+                const line = h('div', { class: 'nfe-cmp__row' + (row.depth ? ' nfe-cmp__row--nested' : ''), 'data-row': (row.left?.id || '') + ':' + (row.right?.id || '') }, [
+                    row.left ? elementCard(row, 'left') : onlyRightCard(row, group),
+                    row.right ? elementCard(row, 'right') : missingCard(row, group),
                 ]);
 
                 if (row.depth) {
@@ -6564,6 +6679,7 @@
         panel.replaceChildren(head, bar, body, h('div', { class: 'nfe-panel__foot' }, [h('div', { 'data-status': '' })]));
         panel.setAttribute('aria-label', title);
         renderStatus();
+        clipCards(body);
 
         if (lang?.busy) {
             lockButtons(head);
@@ -6581,67 +6697,137 @@
 
     const chip = (status) => h('span', { class: 'nfe-chip nfe-chip--' + status, text: t('status_' + status) });
 
-    function mainCard(row) {
-        const element = row.main;
-        const card = h('div', { class: 'nfe-card' }, [h('div', { class: 'nfe-card__head' }, [h('span', { class: 'nfe-card__type', text: element.typeLabel })])]);
+    // The language of a card; shown only where the two columns are stacked and their heads are hidden.
+    const langTag = (side) => h('span', { class: 'nfe-card__lang', text: state.lang.data[side].language.toUpperCase() });
 
-        if (element.values.headline.value) {
-            card.append(h('p', { class: 'nfe-card__headline', text: decode(element.values.headline.value) }));
-        }
-
-        if (element.values.text) {
-            const text = h('div', { class: 'nfe-card__text' });
-            text.innerHTML = element.values.text;
-            text.querySelectorAll('a').forEach((link) => link.setAttribute('tabindex', '-1'));
-            card.append(text);
-        }
-
-        if (element.values.image?.alt) {
-            card.append(h('p', { class: 'nfe-card__text', text: element.values.image.alt }));
-        }
-
-        return card;
-    }
-
-    // The element of the version: what it shows, how many texts are still open, proposals of "Translate the whole
-    // page" (to check in the window or to save as they are). Every text is edited in the window "Translate".
-    function targetCard(row) {
+    // What an element shows, in a box of fixed height: what does not fit fades out, "Show more" shows it all.
+    function cardContent(element, key) {
         const lang = state.lang;
-        const element = row.target;
-        const proposal = lang.proposals.get(element.id);
-        const count = proposal ? Object.keys(proposal.values).length : 0;
-        const working = lang.progress?.current === element.id;
-        const card = h('div', { class: 'nfe-card' + (proposal ? ' nfe-card--proposal' : '') + (working ? ' nfe-card--busy' : ''), 'aria-busy': working ? 'true' : null }, [
-            h('div', { class: 'nfe-card__head' }, [h('span', { class: 'nfe-card__type', text: element.typeLabel }), chip(row.status)]),
-            proposal ? h('p', { class: 'nfe-proposal-note' }, [icon('translate'), h('span', { text: t('tr_proposals', { n: count, service: serviceName() }) })]) : null,
-        ]);
+        const box = h('div', { class: 'nfe-card__body' + (lang.open.has(key) ? ' nfe-card__body--open' : ''), id: 'nfe-card-' + key });
+
+        if (element.empty) {
+            box.append(h('p', { class: 'nfe-card__empty', text: t('empty_element') }));
+        }
 
         if (element.values.headline.value) {
-            card.append(h('p', { class: 'nfe-card__headline', text: decode(element.values.headline.value) }));
+            box.append(h('p', { class: 'nfe-card__headline', text: decode(element.values.headline.value) }));
         }
 
         if (element.values.text) {
             const text = h('div', { class: 'nfe-card__text' });
             text.innerHTML = safeHtml(element.values.text);
             text.querySelectorAll('a').forEach((link) => link.setAttribute('tabindex', '-1'));
-            card.append(text);
+            box.append(text);
         }
 
-        if (row.open && !proposal) {
+        if (element.preview) {
+            box.append(preview(element));
+        } else if (!element.values.headline.value && !element.values.text && element.summary) {
+            box.append(h('p', { class: 'nfe-card__text', text: element.summary }));
+        }
+
+        const more = h('button', {
+            type: 'button',
+            class: 'nfe-card__more',
+            hidden: true,
+            'aria-controls': box.id,
+            'aria-expanded': lang.open.has(key) ? 'true' : 'false',
+            text: t(lang.open.has(key) ? 'show_less' : 'show_more'),
+            onclick: () => {
+                const opened = !lang.open.has(key);
+
+                opened ? lang.open.add(key) : lang.open.delete(key);
+                box.classList.toggle('nfe-card__body--open', opened);
+                more.setAttribute('aria-expanded', opened ? 'true' : 'false');
+                more.textContent = t(opened ? 'show_less' : 'show_more');
+                clipCard(box);
+            },
+        });
+
+        return [box, more];
+    }
+
+    // The pictures of an image or a gallery, so two elements of one type can be told apart.
+    function preview(element) {
+        const { kind, images, more } = element.preview;
+        const names = images.map((image) => image.name).join(', ');
+        const node = h('div', {
+            class: 'nfe-preview nfe-preview--' + kind,
+            role: kind === 'gallery' ? 'group' : null,
+            'aria-label': kind === 'gallery' ? t('gallery_images', { names }) : null,
+        });
+
+        for (const image of images) {
+            node.append(image.src
+                ? h('img', { src: image.src, alt: kind === 'image' ? (element.values.image?.alt || image.name) : image.name, loading: 'lazy', decoding: 'async', onload: () => clipCard(node.closest('.nfe-card__body')) })
+                : h('span', { class: 'nfe-preview__missing', title: t('image_missing'), text: image.name }));
+        }
+
+        if (more) {
+            node.append(h('span', { class: 'nfe-preview__more', text: t('more_images', { n: more }) }));
+        }
+
+        return node;
+    }
+
+    // Boxes whose content is higher than the box: faded out at the bottom, with "Show more".
+    function clipCards(root) {
+        requestAnimationFrame(() => root.querySelectorAll('.nfe-card__body').forEach(clipCard));
+    }
+
+    function clipCard(box) {
+        const more = box?.nextElementSibling;
+
+        if (!box || !more?.classList.contains('nfe-card__more')) {
+            return;
+        }
+
+        const opened = box.classList.contains('nfe-card__body--open');
+        const over = box.scrollHeight > box.clientHeight + 1;
+
+        box.classList.toggle('nfe-card__body--clipped', !opened && over);
+        more.hidden = !opened && !over;
+    }
+
+    // The element of one side of a row: its type, its state, what it shows, and what can be done with it.
+    function elementCard(row, side) {
+        const lang = state.lang;
+        const element = row[side];
+        const proposal = side === row.into ? lang.proposals.get(element.id) : null;
+        const count = proposal ? Object.keys(proposal.values).length : 0;
+        const status = !row[otherSide(side)] ? null : (side === row.into ? row.status : null);
+        const working = lang.progress?.current === element.id;
+        const card = h('div', { class: 'nfe-card' + (proposal ? ' nfe-card--proposal' : '') + (element.empty ? ' nfe-card--blank' : '') + (working ? ' nfe-card--busy' : ''), 'aria-busy': working ? 'true' : null, 'data-element': element.id }, [
+            h('div', { class: 'nfe-card__head' }, [
+                langTag(side),
+                h('span', { class: 'nfe-card__type', text: element.typeLabel }),
+                element.invisible ? h('span', { class: 'nfe-chip', text: t('hidden') }) : null,
+                element.empty ? chip('empty') : null,
+                row.included ? h('span', { class: 'nfe-chip', title: t('stored_on', { page: row.included.page }), text: t('included_chip') }) : null,
+                status ? chip(status) : null,
+                !row[otherSide(side)] && side === 'right' ? chip('unlinked') : null,
+            ]),
+            proposal ? h('p', { class: 'nfe-proposal-note' }, [icon('translate'), h('span', { text: t('tr_proposals', { n: count, service: serviceName() }) })]) : null,
+            ...cardContent(element, side + '-' + element.id),
+        ]);
+
+        if (status && row.open && !proposal) {
             card.append(h('p', { class: 'nfe-card__open', text: t('tr_open', { n: row.open }) }));
         }
 
-        const actions = h('div', { class: 'nfe-card__actions nfe-actions' });
+        const actions = h('div', { class: 'nfe-card__actions nfe-actions nfe-actions--wrap' });
         card.append(actions);
-        renderRowActions(row, actions);
+        renderCardActions(row, side, actions);
 
         return card;
     }
 
-    function renderRowActions(row, actions) {
+    function renderCardActions(row, side, actions) {
         const lang = state.lang;
-        const element = row.target;
-        const proposal = lang.proposals.get(element.id);
+        const data = lang.data;
+        const element = row[side];
+        const other = row[otherSide(side)];
+        const proposal = side === row.into ? lang.proposals.get(element.id) : null;
 
         actions.replaceChildren();
 
@@ -6649,7 +6835,7 @@
             // By importance from left to right: the main action at the right end.
             actions.append(
                 button(t('discard'), { icon: 'close', iconOnly: true, onclick: () => { lang.proposals.delete(element.id); renderLanguages(); } }),
-                button(t('tr_review'), { icon: 'edit', onclick: () => openTranslation(row.main.id, lang.target, proposal.values) }),
+                button(t('tr_review'), { icon: 'edit', onclick: () => openTranslation(row.hub, proposal.page, proposal.values, proposal.source) }),
                 button(t('apply_save'), { icon: 'save', className: 'nfe-button--primary', onclick: () => saveRow(element.id) }),
             );
             titleActions(actions);
@@ -6657,81 +6843,236 @@
             return;
         }
 
-        // One action per card, the main one where the translation is behind; the rest in "…".
-        const outdated = element.canUpdate && row.status === 'outdated';
-        const more = [
-            outdated ? { label: t('mark_current'), icon: 'ok', action: () => rowCall('/element/' + element.id + '/synced', {}) } : null,
-            element.canUpdate && row.link ? { label: t('unlink'), icon: 'link', action: () => rowCall('/link/' + row.link + '/delete', {}) } : null,
-        ].filter(Boolean);
+        const version = row[row.into];
+        const outdated = other && side === row.into && element.canUpdate && row.status === 'outdated';
+        const more = [];
+        // By importance from left to right: the main action of the card at the right end, after "…".
+        const last = [];
+
+        // The side translated into: the window "Translate", "mark as current".
+        if (other && side === row.into && row.hub) {
+            last.push(button(t('tr_window'), { icon: 'translate', className: outdated ? 'nfe-button--primary' : '', onclick: () => openTranslation(row.hub, rowPage(row, row.into), null, rowPage(row, otherSide(row.into))) }));
+
+            if (outdated) {
+                more.push({ label: t('mark_current'), icon: 'ok', action: () => rowCall('/element/' + element.id + '/synced', {}) });
+            }
+        }
+
+        // A link can always be removed (on the right), to link another element.
+        if (other && side === 'right' && row.link && version?.canUpdate) {
+            actions.append(button(t('unlink'), { icon: 'link', onclick: () => unlinkRow(row) }));
+        }
+
+        // An element of the other language without a counterpart: linked to an element of the open page, or copied there.
+        if (!other && side === 'right') {
+            const candidates = leftCandidates(row);
+
+            // Without an element to assign it to, taking it over is the main action.
+            if (row.adopt && (row.adopt.main || state.structure?.permissions.editStructure)) {
+                const take = button(t('adopt_main', { language: data.left.name }), { icon: 'copy', className: candidates.length ? '' : 'nfe-button--primary', onclick: () => adoptRow(row) });
+
+                if (candidates.length) {
+                    actions.append(take);
+                } else {
+                    last.push(take);
+                }
+            }
+
+            if (candidates.length) {
+                last.push(button(t('assign'), { icon: 'link', className: 'nfe-button--primary', onclick: () => assign(row, 'left', candidates) }));
+            }
+        }
+
+        if (element.canDelete) {
+            // An empty element is mostly a leftover: deleting it is offered right away.
+            const remove = { label: t('delete'), icon: 'delete', danger: true, action: () => removeInLanguages(element, side) };
+
+            if (element.empty) {
+                actions.append(button(t('delete'), { icon: 'delete', onclick: remove.action }));
+            } else {
+                more.push(remove);
+            }
+        }
 
         if (more.length) {
             actions.append(button(t('more'), { icon: 'more', iconOnly: true, onclick: (event) => openMenu(event.currentTarget, more, t('more')) }));
         }
 
-        if (row.main) {
-            actions.append(button(t('tr_window'), { icon: 'translate', className: outdated ? 'nfe-button--primary' : '', onclick: () => openTranslation(row.main.id, lang.target) }));
-        }
-
+        actions.append(...last);
         titleActions(actions);
     }
 
-    // An element missing in the version: taken over into the matching container there (article, the element it is
-    // in, the post), or linked to an element of the version in that container that has no counterpart.
-    function missingCard(row, group, data) {
-        const candidates = group.rows.filter((other) => other.status === 'unlinked' && other.target?.canUpdate && other.targetParent === row.targetParent);
-        const actions = h('div', { class: 'nfe-card__actions nfe-actions' });
-        const parentMissing = row.depth && !row.targetParent;
+    // Who may link a pair: Contao's right to change the element of the version that the link belongs to.
+    function mayLink(left, right, leftHub, rightHub) {
+        const data = state.lang.data;
+
+        if (data.left.main) {
+            return right.canUpdate;
+        }
+
+        if (data.right.main) {
+            return left.canUpdate;
+        }
+
+        // Two versions: the element that is not linked to the main language yet gets the link.
+        return leftHub ? right.canUpdate && !rightHub : (rightHub ? left.canUpdate : false);
+    }
+
+    // Elements of the other language that an element of the open page can be linked to: of the same type, belonging to
+    // no element of the open page yet; anywhere on the page.
+    function rightCandidates(row) {
+        return langRows().filter(({ row: other }) => !other.left && other.right && !other.included && !row.included
+            && other.right.type === row.left.type
+            && mayLink(row.left, other.right, row.hub, other.hub))
+            .map(({ row: other, group }) => ({ element: other.right, group: group.right, left: row.left, right: other.right }));
+    }
+
+    // The other way round: elements of the open page without a counterpart, for an element of the other language.
+    function leftCandidates(row) {
+        return langRows().filter(({ row: other }) => other.left && !other.right && !other.included && !row.included
+            && other.left.type === row.right.type
+            && mayLink(other.left, row.right, other.hub, row.hub))
+            .map(({ row: other, group }) => ({ element: other.left, group: group.left, left: other.left, right: row.right }));
+    }
+
+    // The right side of an element of the open page that the other language does not have: link one of its elements of
+    // the same type that belongs to nothing yet, or copy the element there.
+    function missingCard(row, group) {
+        const data = state.lang.data;
+        const candidates = rightCandidates(row);
+        const actions = h('div', { class: 'nfe-card__actions nfe-actions nfe-actions--wrap' });
+        const parentMissing = row.depth && !row.rightParent;
+
+        // By importance from left to right: the main action at the right end; without an element to assign, taking
+        // the element over.
+        if (row.adopt && (row.adopt.main || state.structure?.permissions.editStructure)) {
+            actions.append(button(t('adopt'), { icon: 'copy', className: candidates.length ? '' : 'nfe-button--primary', onclick: () => adoptRow(row) }));
+        }
 
         if (candidates.length) {
-            actions.append(button(t('link_element'), { icon: 'link', onclick: (event) => openMenu(event.currentTarget, candidates.map((other) => ({ label: other.target.typeLabel + ': ' + other.target.summary, action: () => rowCall('/link', { main: row.main.id, element: other.target.id }) })), t('link_element')) }));
-        }
-
-        if ((state.structure?.permissions.editStructure) && row.targetParent) {
-            actions.append(button(t('adopt'), { icon: 'copy', className: 'nfe-button--primary', onclick: () => adopt(row.main.id) }));
+            actions.append(button(t('assign'), { icon: 'link', className: 'nfe-button--primary', onclick: () => assign(row, 'right', candidates) }));
         }
 
         titleActions(actions);
 
+        // An included element is assigned on the page it is stored on, where its counterpart can be chosen.
+        if (row.included) {
+            actions.replaceChildren(button(t('open_stored_page', { page: row.included.page }), { icon: 'page', onclick: () => goToPreview('page=' + row.included.pageId) }));
+        }
+
         return h('div', { class: 'nfe-card nfe-card--empty' }, [
-            h('div', { class: 'nfe-card__head' }, [chip('missing')]),
-            h('p', { text: t('missing_in', { language: data.target.name }) }),
-            parentMissing ? h('p', { text: t('parent_missing', { language: data.target.name }) }) : null,
+            h('div', { class: 'nfe-card__head' }, [langTag('right'), chip('missing')]),
+            h('p', { text: t('missing_in', { language: data.right.name }) }),
+            row.included ? h('p', { class: 'nfe-card__note', text: t('included_assign_there', { page: row.included.page }) }) : null,
+            candidates.length || row.included ? null : h('p', { class: 'nfe-card__note', text: t('assign_none', { language: data.right.name, type: row.left.typeLabel }) }),
+            parentMissing ? h('p', { text: t('parent_missing', { language: data.right.name }) }) : null,
             actions,
         ]);
     }
 
-    // An element only the version has (often written there first): taken over into the main language, or linked to an
-    // element missing in the version. Where taking over is not possible, the card says why.
-    function unlinkedCard(row, group, data) {
-        const candidates = group.rows.filter((other) => other.status === 'missing' && other.main && other.mainParent === row.mainParent && row.mainParent);
-        const actions = h('div', { class: 'nfe-card__actions nfe-actions' });
-        // Without the container in the main language (article, the element it is in, the post) there is no place for it.
+    // The left side of an element only the other language has.
+    function onlyRightCard(row, group) {
+        const data = state.lang.data;
         const missingParent = row.depth ? 'parent_missing' : (group.kind === 'post' ? 'post_missing' : 'article_missing');
-        const reason = !row.mainParent ? t(missingParent, { language: data.main.name }) : (row.canAdoptMain ? null : t('adopt_main_denied', { language: data.main.name }));
-
-        if (candidates.length && row.target.canUpdate) {
-            actions.append(button(t('link_element'), { icon: 'link', onclick: (event) => openMenu(event.currentTarget, candidates.map((other) => ({ label: other.main.typeLabel + ': ' + other.main.summary, action: () => rowCall('/link', { main: other.main.id, element: row.target.id }) })), t('link_element')) }));
-        }
-
-        if (!reason) {
-            actions.append(button(t('adopt_main', { language: data.main.name }), { icon: 'copy', className: 'nfe-button--primary', onclick: () => adoptIntoMain(row.target.id) }));
-        }
-
-        titleActions(actions);
 
         return h('div', { class: 'nfe-card nfe-card--empty' }, [
-            h('div', { class: 'nfe-card__head' }, [chip('unlinked')]),
-            h('p', { text: t('no_counterpart', { language: data.main.name }) }),
-            reason ? h('p', { text: reason }) : null,
-            actions,
+            h('div', { class: 'nfe-card__head' }, [langTag('left'), chip('missing')]),
+            h('p', { text: t('missing_in', { language: data.left.name }) }),
+            !row.leftParent ? h('p', { text: t(missingParent, { language: data.left.name }) }) : null,
         ]);
     }
 
-    // A change in the language view; afterwards the comparison (and, for the current page, the page) is loaded again.
-    async function rowCall(path, body) {
+    // "Assign element": a list of the elements that fit (same type, not linked yet), each with what it shows.
+    async function assign(row, side, candidates) {
+        const data = state.lang.data;
+        const own = row[otherSide(side)];
+        const name = 'nfe-assign-' + Date.now();
+        const list = h('div', { class: 'nfe-choices', role: 'radiogroup', 'aria-label': t('assign_title', { language: data[side].name }) });
+
+        candidates.forEach((candidate, index) => {
+            const id = name + '-' + index;
+            const element = candidate.element;
+            const option = h('label', { class: 'nfe-choice', for: id }, [
+                h('input', { type: 'radio', name, id, value: String(index), checked: index === 0 }),
+                h('span', { class: 'nfe-choice__card' }, [
+                    h('span', { class: 'nfe-card__head' }, [
+                        h('span', { class: 'nfe-card__type', text: element.typeLabel }),
+                        element.empty ? chip('empty') : null,
+                        candidate.group ? h('span', { class: 'nfe-choice__where', text: t('article', { title: candidate.group.title }) }) : null,
+                    ]),
+                    element.summary ? h('span', { class: 'nfe-choice__summary', text: element.summary }) : null,
+                    element.preview ? preview(element) : null,
+                ]),
+            ]);
+
+            list.append(option);
+        });
+
+        const choice = await openDialog({
+            title: t('assign_title', { language: data[side].name }),
+            text: t('assign_intro', { type: own.typeLabel, language: data[side].name }),
+            body: list,
+            buttons: [
+                { label: t('assign_confirm'), value: () => Number(list.querySelector('input:checked')?.value ?? -1), primary: true },
+                { label: t('cancel'), value: null },
+            ],
+        });
+
+        const candidate = typeof choice === 'number' ? candidates[choice] : null;
+
+        if (candidate) {
+            const result = await rowCall('/link', { a: candidate.left.id, b: candidate.right.id });
+
+            if (result) {
+                announce(t('assigned'));
+            }
+        }
+    }
+
+    async function unlinkRow(row) {
+        if (await rowCall('/link/' + row.link + '/delete', {})) {
+            announce(t('unlinked'));
+        }
+    }
+
+    // Deleting an element in the language view asks first, with Contao's own question. On the open page the page is
+    // loaded again.
+    async function removeInLanguages(element, side) {
+        const lang = state.lang;
+        const page = lang.data[side].id;
+
+        if (!window.confirm((config.texts.deleteConfirm || '%s').replace('%s', String(element.id)))) {
+            return;
+        }
+
+        if (page === config.page && !(await settleProposals())) {
+            return;
+        }
+
+        try {
+            await api('/element/' + element.id + '/delete', { method: 'POST', body: '{}' });
+        } catch (error) {
+            showToast(error.status ? error.message : t('save_failed'));
+
+            return;
+        }
+
+        if (page === config.page) {
+            reloadPage({ focus: { where: 'languages' }, view: 'languages', target: lang.target });
+
+            return;
+        }
+
+        lang.proposals.delete(element.id);
+        await reloadLanguages();
+        announce(t('delete'));
+    }
+
+    // A change in the language view; afterwards the comparison (and, for the open page, the page) is loaded again.
+    async function rowCall(path, body, page = null) {
         try {
             const result = await api(path, { method: 'POST', body: JSON.stringify(body) });
-            await afterLanguageChange();
+            await afterLanguageChange(null, page);
 
             return result;
         } catch (error) {
@@ -6741,11 +7082,12 @@
         }
     }
 
-    // $page: the page the change was saved on (default: the version shown; the main page for a translation into it).
-    async function afterLanguageChange(savedId = null, page = state.lang?.target) {
+    // $page: the page the change was saved on (null: none of the pages shown changed, only links).
+    async function afterLanguageChange(savedId = null, page = null) {
         await reloadLanguages();
 
-        if (page === config.page) {
+        // Also an element the page shows from another page (included).
+        if (page === config.page || (savedId && elementData(savedId)?.included)) {
             await loadStructure();
 
             if (savedId) {
@@ -6760,9 +7102,9 @@
         const proposal = lang.proposals.get(id);
 
         try {
-            await api('/translation/' + proposal.main + '/save', { method: 'POST', body: JSON.stringify({ page: lang.target, values: proposal.values }) });
+            await api('/translation/' + proposal.hub + '/save', { method: 'POST', body: JSON.stringify({ source: proposal.source, page: proposal.page, values: proposal.values }) });
             lang.proposals.delete(id);
-            await afterLanguageChange(id);
+            await afterLanguageChange(id, proposal.page);
             announce(t('saved'));
 
             return true;
@@ -6771,29 +7113,29 @@
             const problems = [...(data.invalid || []), ...(data.failed || []).map((name) => t('tr_not_saved', { field: name }))];
 
             showToast(problems.length ? problems.join(' ') : (error.status ? error.message : t('save_failed')));
-            await afterLanguageChange(id);
+            await afterLanguageChange(id, proposal.page);
 
             return false;
         }
     }
 
-    // Proposals for every element of the version whose translation is outdated (all its texts) or that has texts
-    // not translated yet (those texts); nothing is saved: the proposals wait in the cards.
+    // Proposals for every element whose translation is outdated (all its texts) or that has texts not translated yet
+    // (those texts), into the side that is translated into; nothing is saved: the proposals wait in the cards.
     async function translatePage() {
+        // Without a translation service nothing can be translated, whatever the page holds: the dialog says so first.
+        if (!(await translationReady())) {
+            return;
+        }
+
         const lang = state.lang;
-        const all = lang.data.articles.flatMap((group) => group.rows);
-        const behind = all.filter((row) => row.main && row.target && (row.status === 'outdated' || row.open > 0));
-        const rows = behind.filter((row) => row.target.canUpdate);
+        const data = lang.data;
+        const all = langRows().map(({ row }) => row);
+        const behind = all.filter((row) => row.left && row.right && row.hub && (row.status === 'outdated' || row.open > 0));
+        const rows = behind.filter((row) => row[row.into].canUpdate);
 
         // Nothing to translate: a note says why, instead of a click without an answer.
         if (!rows.length) {
             showToast(behind.length ? t('no_permission') : nothingToTranslate(all), null, 'note');
-
-            return;
-        }
-
-        if (!editions().translateReady) {
-            showToast(t('error.translate_not_configured'));
 
             return;
         }
@@ -6808,14 +7150,17 @@
 
         await whileAction('lang-translate-page', async () => {
             for (const row of rows) {
-                lang.progress.current = row.target.id;
+                const page = rowPage(row, row.into);
+                const source = rowPage(row, otherSide(row.into));
+
+                lang.progress.current = row[row.into].id;
                 renderLanguages();
 
                 try {
-                    const result = await api('/translation/' + row.main.id + '/propose', { method: 'POST', body: JSON.stringify({ page: lang.target, open: row.status !== 'outdated' }) });
+                    const result = await api('/translation/' + row.hub + '/propose', { method: 'POST', body: JSON.stringify({ source, page, open: row.status !== 'outdated' }) });
 
                     if (Object.keys(result.values || {}).length) {
-                        lang.proposals.set(row.target.id, { main: row.main.id, values: result.values });
+                        lang.proposals.set(row[row.into].id, { hub: row.hub, page, source, values: result.values });
                         made++;
                     }
                 } catch (error) {
@@ -6842,14 +7187,14 @@
         }
     }
 
-    // The version is up to date: what is missing there has to be taken over first, and what only the version has is
-    // named (it can be taken over into the main language).
+    // The translations are up to date: what is missing has to be linked or taken over first, and what only the other
+    // language has is named.
     function nothingToTranslate(rows) {
         const data = state.lang.data;
-        const only = rows.filter((row) => row.status === 'unlinked').map((row) => row.target.typeLabel + (row.target.summary ? ': ' + row.target.summary : ''));
-        const message = t(rows.some((row) => row.status === 'missing') ? 'tr_page_missing' : 'tr_page_nothing', { language: data.target.name });
+        const only = rows.filter((row) => row.status === 'unlinked').map((row) => row.right.typeLabel + (row.right.summary ? ': ' + row.right.summary : ''));
+        const message = t(rows.some((row) => row.status === 'missing') ? 'tr_page_missing' : 'tr_page_nothing', { language: data.right.name });
 
-        return only.length ? message + ' ' + t('tr_page_only', { language: data.target.name, main: data.main.name, elements: only.join('; ') }) : message;
+        return only.length ? message + ' ' + t('tr_page_only', { language: data.right.name, main: data.left.name, elements: only.join('; ') }) : message;
     }
 
     async function applyAllProposals() {
@@ -6878,62 +7223,39 @@
     }
 
     // The window "Translate" for an element just taken over, with proposals right away where a service is set up.
-    async function openAdopted(mainId, page) {
-        await openTranslation(mainId, page);
+    async function openAdopted(id, page) {
+        await openTranslation(id, page);
 
         if (state.translation?.data?.target.id && editions().translate && editions().translateReady) {
             await proposeTranslation(null);
         }
     }
 
-    // Copy of the element in the language version, linked; with a translation service the translation is proposed right away.
-    async function adopt(mainId) {
+    // A copy of an element without a counterpart in the other side's container, linked: an element of the main language
+    // into a version, one of a version into the main language. Then the window "Translate" for it, with proposals right
+    // away where a translation service is set up.
+    async function adoptRow(row) {
         const lang = state.lang;
+        const adopt = row.adopt;
 
-        // On the current page the page is loaded again, and proposals not saved would be lost.
-        if (lang.target === config.page && !(await settleProposals())) {
+        // On the open page the page is loaded again, and proposals not saved would be lost.
+        if (adopt.page === config.page && !(await settleProposals())) {
             return;
         }
 
         try {
-            const result = await api('/element/' + mainId + '/adopt', { method: 'POST', body: JSON.stringify({ page: lang.target }) });
+            const result = adopt.main
+                ? await api('/element/' + adopt.id + '/adopt-main', { method: 'POST', body: '{}' })
+                : await api('/element/' + adopt.id + '/adopt', { method: 'POST', body: JSON.stringify({ page: adopt.page }) });
 
-            if (lang.target === config.page) {
-                reloadPage({ select: result.id, focus: { where: 'languages' }, view: 'languages', target: lang.target, translate: mainId });
+            if (adopt.page === config.page) {
+                reloadPage({ select: result.id, focus: { where: 'languages' }, view: 'languages', target: lang.target, translate: adopt.id, translatePage: adopt.page });
 
                 return;
             }
 
             await reloadLanguages();
-            await openAdopted(mainId, lang.target);
-        } catch (error) {
-            showToast(error.status ? error.message : t('save_failed'));
-        }
-    }
-
-    // The other way round: an element written in the version first is copied into the main language and linked; the
-    // window "Translate" then translates its texts into the main language, with proposals right away where a
-    // translation service is set up.
-    async function adoptIntoMain(id) {
-        const lang = state.lang;
-        const mainPage = lang.data.main.id;
-
-        // On the current page the page is loaded again, and proposals not saved would be lost.
-        if (mainPage === config.page && !(await settleProposals())) {
-            return;
-        }
-
-        try {
-            const result = await api('/element/' + id + '/adopt-main', { method: 'POST', body: '{}' });
-
-            if (mainPage === config.page) {
-                reloadPage({ select: result.id, focus: { where: 'languages' }, view: 'languages', target: lang.target, translate: id, translatePage: mainPage });
-
-                return;
-            }
-
-            await reloadLanguages();
-            await openAdopted(id, mainPage);
+            await openAdopted(adopt.id, adopt.page);
         } catch (error) {
             showToast(error.status ? error.message : t('save_failed'));
         }
@@ -6996,6 +7318,7 @@
         const head = h('div', { class: 'nfe-panel__head' }, [
             button(t('back_to_structure'), { icon: 'back', iconOnly: true, onclick: closeWritingAid }),
             h('h2', { class: 'nfe-panel__title' }, [glyph('✦'), ' ', title]),
+            guideButton(),
             button(t('close'), { icon: 'close', iconOnly: true, onclick: closeWritingAid }),
         ]);
         const body = h('div', { class: 'nfe-panel__body nfe-aid' }, [
@@ -9246,17 +9569,34 @@
         return button(t('guide'), { icon: 'help', iconOnly: true, onclick: openGuide });
     }
 
+    // The page of the documentation for the view that is open (docs/<language>/usage/); others lead to its contents.
+    const DOC_PAGES = { structure: 'structure', posts: 'posts', modules: 'templates-and-modules', module: 'templates-and-modules', templates: 'templates-and-modules', languages: 'languages', check: 'check', aid: 'writing-aid', form: 'editing' };
+
+    const docsUrl = () => (config.docs ? config.docs + '/usage/' + (DOC_PAGES[state.view] ? DOC_PAGES[state.view] + '.md' : 'README.md') : null);
+
     // The quick guide: how to select, edit and move around in the editor; behind the button in the head of the sidebar.
+    // It leads on to the documentation (on the web, not in the installed package) at the page of the open view.
     function openGuide() {
         const key = modifierKey();
+        const docs = docsUrl();
         // Translating only where the page has language versions (Plus).
         const sections = ['select', 'links', 'menu', 'panel', ...((editions().languages || []).length ? ['languages'] : []), 'keys'];
-        const body = h('div', { class: 'nfe-guide' }, sections.map((name) => h('section', {}, [
-            h('h3', { text: t('guide_' + name + '_title') }),
-            h('p', { text: t('guide_' + name, { key }) }),
-        ])));
+        const body = h('div', { class: 'nfe-guide' }, [
+            ...sections.map((name) => h('section', {}, [
+                h('h3', { text: t('guide_' + name + '_title') }),
+                h('p', { text: t('guide_' + name, { key }) }),
+            ])),
+            docs ? h('p', { class: 'nfe-guide__docs', text: t('guide_docs_note') }) : null,
+        ]);
 
-        return openDialog({ title: t('guide_title'), body, buttons: [{ label: t('close'), value: null, primary: true }] });
+        return openDialog({
+            title: t('guide_title'),
+            body,
+            buttons: [
+                ...(docs ? [{ label: t('guide_docs'), value: () => { window.open(docs, '_blank', 'noopener'); } }] : []),
+                { label: t('close'), value: null, primary: true },
+            ],
+        });
     }
 
     function showToast(message, retry, kind = 'error', action = null) {
@@ -9603,7 +9943,7 @@
         const items = [
             editions().pages ? crumb('pagemounts', t('all_pages'), openPageTree) : null,
             crumb('page', page.title, current ? toPage : null),
-            article ? crumb('article', isPost(article) ? t('post_content') : (isNested(article) ? article.typeLabel : t('article', { title: article.title })), toArticle) : null,
+            article ? crumb('article', isPost(article) ? t('post_content') : (isIncluded(article) ? t('included_short') : (isNested(article) ? article.typeLabel : t('article', { title: article.title }))), toArticle) : null,
             element ? crumb(null, element.typeLabel, null) : null,
         ].filter(Boolean);
 
@@ -9691,15 +10031,17 @@
 
             const label = isPost(article)
                 ? t('post_content')
-                : isNested(article)
-                    ? (article.title ? t('nested_content', { type: article.typeLabel, title: article.title }) : t('nested_content_untitled', { type: article.typeLabel }))
-                    : t('article', { title: article.title });
+                : isIncluded(article)
+                    ? includedLabel(article)
+                    : isNested(article)
+                        ? (article.title ? t('nested_content', { type: article.typeLabel, title: article.title }) : t('nested_content_untitled', { type: article.typeLabel }))
+                        : t('article', { title: article.title });
             const previous = state.structure.articles[state.structure.articles.indexOf(article) - 1];
 
             tree.append(h('li', { role: 'none' }, [
                 // On the page of a post, the page's own articles come below, under the name of the page.
                 previous && isPost(previous) && !isPost(article) ? h('p', { class: 'nfe-section-title', text: t('page', { page: state.structure.page.title }) }) : null,
-                h('div', { class: 'nfe-article' + (isNested(article) ? ' nfe-article--nested' : ''), 'data-article': article.id, text: label }),
+                h('div', { class: 'nfe-article' + (isNested(article) || isIncluded(article) ? ' nfe-article--nested' : ''), 'data-article': article.id, text: label }),
                 h('ul', { role: 'group', 'aria-label': label }, items),
             ]));
         }
@@ -10054,7 +10396,92 @@
             }
         }
 
+        // Elements the page shows from somewhere else: marked like its own, edited where they are shown.
+        const known = new Set(data.articles.flatMap((article) => article.elements.map((element) => element.id)));
+        const included = includedOnPage(known);
+
+        if (included.length) {
+            try {
+                const result = await api('/page/' + config.page + '/included?ids=' + included.map(({ id, host }) => id + '.' + host).join(','));
+
+                data.articles = placeIncluded(data.articles, result.groups || []);
+            } catch (e) {
+                // The page's own structure is enough to work with.
+            }
+        }
+
         state.structure = data;
+    }
+
+    // The marked elements of the page that are not among $known, in the order of the page, each with its host: the
+    // innermost known element around it. Only content: what the layout includes (header, footer) has no host and
+    // stays as it is.
+    function includedOnPage(known) {
+        const ranges = [...findRanges().entries()]
+            .map(([id, range]) => ({ id, ...range }))
+            .sort((a, b) => (a.start === b.start ? 0 : (a.start.compareDocumentPosition(b.start) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)));
+        const inside = (outer, node) => (outer.start.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) && (node.compareDocumentPosition(outer.end) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const hosts = ranges.filter((range) => known.has(range.id));
+
+        return ranges.filter((range) => !known.has(range.id)).map((range) => {
+            const around = hosts.filter((host) => inside(host, range.start));
+
+            return { id: range.id, host: around.length ? around[around.length - 1].id : 0 };
+        }).filter((entry) => entry.host).slice(0, 300);
+    }
+
+    // The groups of included elements (each followed by the groups of elements in its elements) after the group that
+    // holds the element showing them.
+    function placeIncluded(articles, groups) {
+        const chunks = [];
+
+        for (const group of groups) {
+            if (isIncluded(group) || !chunks.length) {
+                chunks.push([group]);
+            } else {
+                chunks[chunks.length - 1].push(group);
+            }
+        }
+
+        const placed = new Set();
+        const result = [];
+        // Chunks waiting for their place: after the groups of the elements before their host in the same container.
+        let waiting = [];
+
+        for (const entry of articles) {
+            waiting = waiting.filter(({ chunk, container, index }) => {
+                const at = container.elements.findIndex((element) => element.id === entry.parentId);
+                const next = !isNested(entry) || at > index;
+
+                if (next) {
+                    result.push(...chunk);
+                }
+
+                return !next;
+            });
+
+            result.push(entry);
+
+            for (const chunk of chunks) {
+                const index = chunk[0].parentId ? entry.elements.findIndex((element) => element.id === chunk[0].parentId) : -1;
+
+                if (!placed.has(chunk) && index !== -1) {
+                    placed.add(chunk);
+                    waiting.push({ chunk, container: entry, index });
+                }
+            }
+        }
+
+        return [...result, ...waiting.flatMap(({ chunk }) => chunk), ...chunks.filter((chunk) => !placed.has(chunk)).flat()];
+    }
+
+    // "Included in Module "Boxes" · stored on "Blocks"".
+    function includedLabel(group) {
+        const host = group.parentId ? elementData(group.parentId) : null;
+        const pages = [...new Set(group.elements.map((element) => element.included?.page).filter(Boolean))];
+        const label = host ? t('included_content', { type: host.typeLabel, title: host.summary || '' }) : t('included_short');
+
+        return pages.length === 1 ? label + ' · ' + t('stored_on', { page: pages[0] }) : label;
     }
 
     // ------------------------------------------------------------------ the page in the frame
@@ -10087,6 +10514,7 @@
         }
 
         window.clearInterval(watching);
+        bootStep(doc.readyState === 'loading' ? 45 : 60);
 
         if (doc.readyState === 'loading') {
             doc.addEventListener('DOMContentLoaded', () => attachPage(doc), { once: true });
@@ -10116,10 +10544,14 @@
         if (!page) {
             if (address !== plainUrl(location.href)) {
                 location.href = address;
+            } else {
+                bootDone(false);
             }
 
             return;
         }
+
+        bootStep(65);
 
         const changed = page.page !== config.page || !state.structure;
 
@@ -10165,6 +10597,7 @@
             await loadStructure();
         } catch (error) {
             showVeil(false);
+            bootDone(false);
             showToast(error.message || t('save_failed'));
 
             return;
@@ -10174,6 +10607,7 @@
             return;
         }
 
+        bootStep(90);
         state.ranges = findRanges();
         targetCache.clear();
         state.itemsLoaded = loadItems();
@@ -10192,6 +10626,8 @@
         } else {
             renderPanel();
         }
+
+        bootDone();
 
         const restore = state.restore;
 
@@ -10311,6 +10747,7 @@
     }
 
     async function start() {
+        bootStep(30);
         renderPanel();
         watchToolbar();
         pageFrame.addEventListener('load', checkFrame);

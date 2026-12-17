@@ -114,6 +114,18 @@ final class PageStructureTest extends TestCase
     }
 
     /** @return array<string, mixed> */
+    public function testAModuleElementIsSummedUpByTheNameOfItsModule(): void
+    {
+        $this->db->insert('tl_module', ['id' => 5, 'name' => 'Room list', 'type' => 'html']);
+        $row = ['type' => 'module', 'module' => 5, 'headline' => serialize(['value' => '', 'unit' => 'h2']), 'text' => ''] + $this->row(12);
+
+        $this->assertSame('Room list', $this->structure()->element($row, 'en')['summary']);
+
+        $row = ['type' => 'html', 'module' => 0, 'html' => '<div class="map"><p>Map of the area</p></div>'] + $row;
+
+        $this->assertSame('Map of the area', $this->structure()->element($row, 'en')['summary']);
+    }
+
     private function row(int $id): array
     {
         return (array) $this->db->fetchAssociative('SELECT * FROM tl_content WHERE id = ?', [$id]);

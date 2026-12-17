@@ -6,8 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
     <title>{{ title }}</title>
+    <link rel="stylesheet" href="{{ boot_styles }}">
 </head>
 <body>
+    {# Shown at once, before the script is there; the script moves the bar and removes it once the page is ready. #}
+    <div class="nfe-boot" id="nfe-boot" role="status">
+        <div class="nfe-boot__ring" aria-hidden="true"></div>
+        <p class="nfe-boot__text">{{ loading }}</p>
+        <div class="nfe-boot__bar" role="progressbar" aria-label="{{ loading }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10"><span></span></div>
+    </div>
     <script type="application/json" id="nfe-config">{{ config|raw }}</script>
     <script src="{{ script }}" defer></script>
 </body>

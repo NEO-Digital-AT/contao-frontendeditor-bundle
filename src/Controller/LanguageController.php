@@ -12,9 +12,11 @@ use Contao\PageModel;
 use Doctrine\DBAL\Connection;
 use Neo\BasicBundle\Translation\TranslationException;
 use Neo\FrontendEditorBundle\Content\FileMeta;
+use Neo\FrontendEditorBundle\Content\IncludedElements;
 use Neo\FrontendEditorBundle\Content\StructureEditor;
 use Neo\FrontendEditorBundle\Content\WriteStatus;
 use Neo\FrontendEditorBundle\Language\Comparison;
+use Neo\FrontendEditorBundle\Language\Counterparts;
 use Neo\FrontendEditorBundle\Language\ElementLinks;
 use Neo\FrontendEditorBundle\Language\ElementPairing;
 use Neo\FrontendEditorBundle\Language\ElementPlaces;
@@ -59,6 +61,7 @@ final class LanguageController
         private readonly LanguageVersions $versions,
         private readonly Comparison $comparison,
         private readonly ElementLinks $links,
+        private readonly Counterparts $counterparts,
         private readonly ElementPairing $pairing,
         private readonly ElementPlaces $places,
         private readonly ElementSync $sync,
@@ -71,6 +74,7 @@ final class LanguageController
         private readonly ContaoCsrfTokenManager $tokenManager,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
+        private readonly IncludedElements $included,
         #[Autowire('%contao.csrf_token_name%')]
         private readonly string $tokenName,
     ) {
@@ -88,10 +92,11 @@ final class LanguageController
     }
 
     /**
-     * The page in the main language next to the version {target}, with the
-     * posts shown on the page (query "posts": table:ID, comma-separated; the
-     * post of any language, its posts of the main language and of the
-     * version are compared).
+     * The open page {id} next to its version {target} in another language,
+     * seen from the open page (Comparison), with the posts shown on the page
+     * (query "posts": table:ID, comma-separated; for the post of any language
+     * its posts on both pages are compared). Either page may be the main
+     * language, or neither.
      */
     #[Route('/languages/{id<\d+>}/{target<\d+>}', name: 'neo_frontend_editor_compare', methods: ['GET'])]
     public function compare(int $id, int $target, Request $request): Response
@@ -102,36 +107,87 @@ final class LanguageController
 
         $main = $this->versions->mainVersion($id);
 
-        if (null === $main || $main['id'] === $target || !$this->versions->areVersions($id, $target)) {
+        if (null === $main || $id === $target || !$this->versions->areVersions($id, $target)) {
             return ErrorResponse::notFound($this->logger);
         }
 
-        $posts = $this->postsToCompare((string) $request->query->get('posts', ''), $main['id'], $target);
+        $posts = $this->postsToCompare((string) $request->query->get('posts', ''), $main['id'], $id, $target);
+        // Elements the open page shows from somewhere else (IncludedElements), as the editor found them on the page.
+        $hosts = IncludedElements::parse((string) $request->query->get('included', ''));
+        $included = [] === $hosts ? [] : $this->included->byHost($hosts, $id);
 
-        // Versions made before the editor: pair their elements by structure once, as "Link"
+        // Versions made before the editor: pair their elements with those of the main language once, as "Link"
         // would, where the user may link them (ElementPairing), also in elements and posts.
-        if ($this->editions->hasPlus($target)) {
-            $language = (string) PageModel::findWithDetails($target)?->language;
+        if ($this->editions->hasPlus($id)) {
             $mayLink = fn (array $element): bool => $this->access->canUpdate($element);
-            $this->pairing->pair($main['id'], $target, $language, $mayLink);
 
-            foreach ($posts as $post) {
-                if (null !== $post['main'] && null !== $post['target']) {
-                    $this->pairing->pairContainer($post['table'], $post['main'], $post['target'], $language, $mayLink);
+            foreach (array_unique([$id, $target]) as $page) {
+                if ($page === $main['id']) {
+                    continue;
                 }
+
+                $language = (string) PageModel::findWithDetails($page)?->language;
+                $this->pairing->pair($main['id'], $page, $language, $mayLink);
+
+                foreach ($posts as $post) {
+                    $mainPost = $post['main'];
+                    $versionPost = $page === $id ? $post['left'] : $post['right'];
+
+                    if (null !== $mainPost && null !== $versionPost) {
+                        $this->pairing->pairContainer($post['table'], $mainPost, $versionPost, $language, $mayLink);
+                    }
+                }
+            }
+
+            $this->pairIncluded($included, [(string) PageModel::findWithDetails($id)?->language, (string) PageModel::findWithDetails($target)?->language], $mayLink);
+        }
+
+        return $this->json(['success' => true] + $this->comparison->build($id, $target, $main['id'], array_map(
+            static fn (array $post): array => ['table' => $post['table'], 'left' => $post['left'], 'right' => $post['right']],
+            $posts,
+        ), $included));
+    }
+
+    /**
+     * The pages included elements are stored on, paired with their versions
+     * in the two languages compared, as the page compared is (ElementPairing,
+     * once per pair of pages): so an included element finds its counterpart,
+     * which is stored on the version of its own page.
+     *
+     * @param array<int, list<array<string, mixed>>> $included host => rows (IncludedElements::byHost())
+     * @param list<string>                            $languages
+     * @param callable(array<string, mixed>): bool    $mayLink
+     */
+    private function pairIncluded(array $included, array $languages, callable $mayLink): void
+    {
+        $pages = [];
+
+        foreach ($included as $rows) {
+            foreach ($rows as $row) {
+                $pages[$this->places->pageOf($row)] = true;
             }
         }
 
-        return $this->json(['success' => true] + $this->comparison->build($main['id'], $target, $posts));
+        foreach (array_keys($pages) as $page) {
+            $versions = $this->versions->versions($page);
+            $main = array_values(array_filter($versions, static fn (array $version): bool => $version['main']))[0] ?? null;
+
+            foreach ($versions as $version) {
+                if (null !== $main && !$version['main'] && \in_array($version['language'], $languages, true)) {
+                    $this->pairing->pair($main['id'], $version['id'], $version['language'], $mayLink);
+                }
+            }
+        }
     }
 
     /**
      * The posts of a comparison: for each post named (any language) its post
-     * of the main language and of the version, where the user may read them.
+     * of the main language and its posts on the two pages compared, where the
+     * user may read them.
      *
-     * @return list<array{table: string, main: int|null, target: int|null}>
+     * @return list<array{table: string, main: int|null, left: int|null, right: int|null}>
      */
-    private function postsToCompare(string $query, int $mainPage, int $target): array
+    private function postsToCompare(string $query, int $mainPage, int $leftPage, int $rightPage): array
     {
         if ('' === $query || !$this->access->has(Permission::EditPosts)) {
             return [];
@@ -149,14 +205,26 @@ final class LanguageController
             }
 
             $main = $page === $mainPage ? $id : $this->places->mainPostOf($table, $id);
-            $version = $page === $target ? $id : (null !== $main ? $this->places->postOn($table, $main, $target) : null);
-            $key = $table.':'.($main ?? 'v'.$version);
+            $on = fn (int $on): int|null => match (true) {
+                $on === $page => $id,
+                $on === $mainPage => $main,
+                default => null !== $main ? $this->places->postOn($table, $main, $on) : null,
+            };
+            $left = $on($leftPage);
+            $right = $on($rightPage);
+            $key = $table.':'.($main ?? 'v'.$id);
 
-            if (isset($posts[$key]) || (null !== $main && !$this->mayReadPost($table, $main)) || (null !== $version && !$this->mayReadPost($table, $version))) {
+            if (isset($posts[$key])) {
                 continue;
             }
 
-            $posts[$key] = ['table' => $table, 'main' => $main, 'target' => $version];
+            foreach ([$main, $left, $right] as $post) {
+                if (null !== $post && !$this->mayReadPost($table, $post)) {
+                    continue 2;
+                }
+            }
+
+            $posts[$key] = ['table' => $table, 'main' => $main, 'left' => $left, 'right' => $right];
         }
 
         return array_values($posts);
@@ -169,7 +237,14 @@ final class LanguageController
         return false !== $row && $this->security->isGranted(ContaoCorePermissions::DC_PREFIX.$table, new ReadAction($table, $row));
     }
 
-    /** Links an element of a version to an element of the main language. Body: {"main": ID, "element": ID}. */
+    /**
+     * Links two elements of two language versions of a page, from the open
+     * page or the other one: {"a": ID, "b": ID} (also {"main": ID,
+     * "element": ID}). The link goes from the element of the main language
+     * (Counterparts): only elements of the same type, only elements that
+     * belong to no other element yet, and between two versions only when one
+     * of them belongs to an element of the main language.
+     */
     #[Route('/link', name: 'neo_frontend_editor_link', methods: ['POST'])]
     public function link(Request $request): Response
     {
@@ -179,28 +254,48 @@ final class LanguageController
             return $denied;
         }
 
-        $main = $this->element((int) ($body['main'] ?? 0));
-        $element = $this->element((int) ($body['element'] ?? 0));
+        $a = $this->element((int) ($body['a'] ?? $body['main'] ?? 0));
+        $b = $this->element((int) ($body['b'] ?? $body['element'] ?? 0));
 
-        if (null === $main || null === $element) {
+        if (null === $a || null === $b) {
             return ErrorResponse::notFound($this->logger);
         }
 
         // Both elements are of the same kind of container (elements of articles, of posts or in an element).
-        if (($this->places->top($main)['ptable'] ?? '') !== ($this->places->top($element)['ptable'] ?? '')) {
+        if (($this->places->top($a)['ptable'] ?? '') !== ($this->places->top($b)['ptable'] ?? '')) {
             return ErrorResponse::forbidden($this->logger);
         }
 
-        $mainPage = $this->pageOf($main);
-        $elementPage = $this->pageOf($element);
-        $mainVersion = $this->versions->mainVersion($elementPage);
+        $pageA = $this->pageOf($a);
+        $pageB = $this->pageOf($b);
+        $mainVersion = $this->versions->mainVersion($pageA);
 
-        if (null === $mainVersion || $mainVersion['id'] !== $mainPage || $mainPage === $elementPage || !$this->editions->hasPlus($elementPage) || !$this->access->canUpdate($element)) {
+        if (null === $mainVersion || $pageA === $pageB || !$this->versions->areVersions($pageA, $pageB) || !$this->editions->hasPlus($pageA)) {
             return ErrorResponse::forbidden($this->logger);
         }
 
-        // Linking says: the element corresponds to the main element as it is now.
-        $linkId = $this->links->link((int) $main['id'], (int) $element['id'], (string) PageModel::findWithDetails($elementPage)?->language, $this->hashes->of($main));
+        $plan = $this->counterparts->plan(
+            $a, $pageA === $mainVersion['id'], (string) PageModel::findWithDetails($pageA)?->language,
+            $b, $pageB === $mainVersion['id'], (string) PageModel::findWithDetails($pageB)?->language,
+        );
+
+        if (\is_string($plan)) {
+            return ErrorResponse::conflict($this->logger, 'NFE409-'.$plan, $this->text('error.link_'.$plan));
+        }
+
+        $main = $this->element($plan['main']);
+        $element = $this->element($plan['element']);
+
+        if (null === $main || null === $element || $this->pageOf($main) !== $mainVersion['id'] || !$this->access->canUpdate($element)) {
+            return ErrorResponse::forbidden($this->logger);
+        }
+
+        if ($plan['exists']) {
+            return $this->json(['success' => true, 'id' => (int) ($this->links->ofElement($plan['element'])['id'] ?? 0)]);
+        }
+
+        // Linking says: the element corresponds to the element of the main language as it is now.
+        $linkId = $this->links->link($plan['main'], $plan['element'], $plan['language'], $this->hashes->of($main));
 
         return $this->json(['success' => true, 'id' => $linkId]);
     }

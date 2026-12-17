@@ -3,7 +3,7 @@ title: Troubleshooting
 summary: Common problems with the NEO Frontend Editor - what you see, why, and what to do.
 audience: operations
 language: en
-updated: 2026-11-14
+updated: 2026-12-17
 ---
 
 # Troubleshooting
@@ -61,7 +61,7 @@ missing permission itself. For other cases, the Contao system log (back end →
 | A row of **Create language versions** says "You may not create a page at this place in …" | *Edit page* / *Edit page hierarchy* of the parent page, the pagemount of that language or the field permission Page name missing | See *Language versions* in [Permissions](permissions.md). |
 | A language version could not be created because of its alias | The alias exists already in that language | **Try again** with another alias. |
 | "Language versions need the extension changelanguage." | changelanguage is not installed | Install `terminal42/contao-changelanguage`. |
-| "Translations need a translation service: choose one in the settings …" | No translation service is set up, or the chosen one lost its access | Set up Azure Translator, DeepL or the AI connection under *Access keys and licences*, then choose it in the settings of the editor. |
+| Dialog **No translation service set up** when translating | No translation service is set up, or the chosen one lost its access or (AI connection) has no model | **Enter key** in the dialog leads to *Access keys and licences* (Azure Translator, DeepL or the AI connection), **Open settings** to the settings of the editor; without these buttons the administrator sets it up. Then click again. |
 | "… cannot be reached right now" (with the name of the service) | The server of the website does not reach the service | **Test connection** in its section; the server must be allowed to open outgoing HTTPS connections. |
 | "Azure Translator refused the translation …" | Key or region wrong, or the resource is not a Translator resource | Check in the Azure portal; **Test connection**. |
 | "DeepL refused the translation …" | Key wrong, the characters of the billing period used up, or DeepL does not offer one of the two languages | **Test connection** in the section **DeepL** shows the reason. |

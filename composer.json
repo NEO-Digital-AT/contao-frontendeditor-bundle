@@ -29,7 +29,8 @@
     ],
     "support": {
         "issues": "https://github.com/NEO-Digital-AT/contao-frontendeditor-bundle/issues",
-        "source": "https://github.com/NEO-Digital-AT/contao-frontendeditor-bundle"
+        "source": "https://github.com/NEO-Digital-AT/contao-frontendeditor-bundle",
+        "docs": "https://github.com/NEO-Digital-AT/contao-frontendeditor-bundle/tree/main/docs"
     },
     "require": {
         "php": "^8.2",
