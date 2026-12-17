@@ -12,6 +12,7 @@ use Contao\System;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Neo\FrontendEditorBundle\Content\IncludedElements;
 use Neo\FrontendEditorBundle\Content\PageStructure;
 use Neo\FrontendEditorBundle\Posts\PostTypes;
 use Neo\FrontendEditorBundle\Security\ElementAccess;
@@ -75,6 +76,7 @@ final class Comparison
         private readonly PostTypes $postTypes,
         private readonly ElementPreview $previews,
         private readonly ElementPlaces $places,
+        private readonly IncludedElements $included,
     ) {
     }
 
@@ -414,6 +416,7 @@ final class Comparison
         }
 
         $tree = [];
+        $allowed = [];
 
         foreach ($included as $host => $rows) {
             $ids = [];
@@ -433,8 +436,11 @@ final class Comparison
 
             $found = [];
 
+            // Only counterparts stored on pages the user may access (their texts are shown).
             foreach ($this->db->fetchAllAssociative('SELECT * FROM tl_content WHERE id IN (?) AND tstamp > 0', [$ids], [ArrayParameterType::INTEGER]) as $row) {
-                $found[(int) $row['id']] = $row;
+                if ($this->included->mayAccess($row, $allowed)) {
+                    $found[(int) $row['id']] = $row;
+                }
             }
 
             $tree['included:'.$host] = array_values(array_filter(array_map(static fn (int $id): array|null => $found[$id] ?? null, $ids)));

@@ -82,6 +82,17 @@ final class IncludedElementsTest extends TestCase
         $this->assertSame([100], array_keys($this->included()->byHost([200 => 100, 202 => 0], 2)));
     }
 
+    public function testAnElementIsOnlyShownWhereTheUserMayOpenItsPage(): void
+    {
+        $rows = $this->db->fetchAllAssociativeIndexed('SELECT id, tl_content.* FROM tl_content WHERE id IN (200, 201, 300)');
+        $allowed = [];
+
+        $this->assertTrue($this->included()->mayAccess($rows[200], $allowed));
+        $this->assertTrue($this->included()->mayAccess($rows[201], $allowed), 'inside an element: the page of that element');
+        $this->assertFalse($this->included()->mayAccess($rows[300], $allowed), 'a counterpart on a page outside the page mounts');
+        $this->assertSame([24 => true, 30 => false], $allowed, 'one answer per page');
+    }
+
     private function element(int $id, string $ptable, int $pid, int $tstamp = 1): void
     {
         $this->db->insert('tl_content', ['id' => $id, 'pid' => $pid, 'ptable' => $ptable, 'sorting' => 128, 'tstamp' => $tstamp, 'type' => 'text']);

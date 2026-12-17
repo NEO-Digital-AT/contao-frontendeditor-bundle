@@ -522,6 +522,12 @@ async function checkIncluded(page, own, versions, texts) {
   check('included: each names the page it is stored on', included.every((element) => element.included?.pageId > 0 && element.included.pageId !== own.id && element.included.page));
   check('included: copying, moving and deleting are off', included.every((element) => !element.canCopy && !element.canMove && !element.canDelete && !element.canToggle));
 
+  // Elements inside an included element (an accordion, an element group) are stored with it: the same holds for them,
+  // and nothing is inserted there.
+  const inside = (result.data?.groups || []).filter((group) => group.kind === 'nested');
+
+  check('included: elements inside them are fixed as well (' + inside.length + ' group(s))', inside.every((group) => !group.canCreate && group.elements.every((element) => element.included?.pageId > 0 && !element.canCopy && !element.canMove && !element.canDelete && !element.canToggle)));
+
   // The structure: a group after the host's.
   const tree = await page.evaluate(() => [...document.querySelector('nfe-editor').shadowRoot.querySelectorAll('.nfe-tree .nfe-row[data-id]')].map((row) => Number(row.dataset.id)));
 

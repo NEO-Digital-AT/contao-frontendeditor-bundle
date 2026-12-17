@@ -418,6 +418,8 @@ assigns the elements of these pages as it does those of the page itself (see
 - There is no **Assign element** or **Take over element** here: when the
   counterpart is missing, the button opens the page the element is stored on,
   where it is assigned or taken over.
+- A counterpart is shown only if you may open the page it is stored on (your
+  page mounts in Contao); otherwise the card says **Missing in (language).**
 
 ## Posts
 

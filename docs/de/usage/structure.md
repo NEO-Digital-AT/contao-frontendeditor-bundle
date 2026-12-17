@@ -97,7 +97,9 @@ als eigene Gruppe nach ihm: **Eingebunden in Modul: … · gespeichert auf „�
   Überschrift, Text, Bild und **Alle Felder**. Die Änderung gilt überall, wo das
   Element erscheint; der Editor weist beim Bearbeiten darauf hin.
 - Duplizieren, Verschieben, Ausblenden und Löschen sind aus: Das Element gehört
-  zur Seite, auf der es gespeichert ist. Das Menü nennt diese Seite.
+  zur Seite, auf der es gespeichert ist. Das Menü nennt diese Seite. Dasselbe
+  gilt für die Elemente in einem eingebundenen Akkordeon oder einer
+  eingebundenen Elementgruppe, und dort lässt sich kein Element einfügen.
 - Der Editor bleibt beim Inhalt der Artikel. Was das Seitenlayout einbindet
   (Kopf, Fuß, ein Popup), bearbeitet er nicht, ebenso wenig Texte, die fest im
   Template eines Moduls stehen.

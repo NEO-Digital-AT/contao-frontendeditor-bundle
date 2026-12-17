@@ -439,6 +439,9 @@ Seite selbst (siehe [Automatisch zugeordnet](#automatisch-zugeordnet)).
 - **Element zuordnen** und **Element übernehmen** gibt es hier nicht: Fehlt das
   Gegenstück, öffnet der Knopf die Seite, auf der das Element gespeichert ist;
   dort wird es zugeordnet oder übernommen.
+- Ein Gegenstück erscheint nur, wenn Sie die Seite öffnen dürfen, auf der es
+  gespeichert ist (Ihre Seitenfreigaben in Contao); sonst steht dort **Fehlt in
+  (Sprache).**
 
 ## Beiträge
 

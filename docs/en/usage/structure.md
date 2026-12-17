@@ -91,7 +91,9 @@ stored on "…"**.
   and **All fields**. The change applies wherever the element appears; the
   editor says so when you edit it.
 - Duplicate, move, hide and delete are off: the element belongs to the page it
-  is stored on. Its menu names that page.
+  is stored on. Its menu names that page. The same holds for the elements
+  inside an included accordion or element group, and no element can be
+  inserted there.
 - The editor stays with the content of the articles. It does not edit what the
   page layout includes (header, footer, a popup), nor texts written into the
   template of a module.

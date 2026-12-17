@@ -95,10 +95,7 @@ final class IncludedElements
                 continue;
             }
 
-            $page = $this->places->pageOf($row);
-            $allowed[$page] ??= $page > 0 && $this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_PAGE, $page);
-
-            if ($allowed[$page]) {
+            if ($this->mayAccess($row, $allowed)) {
                 $byHost[$hosts[$id]][] = $row;
             }
         }
@@ -164,4 +161,19 @@ final class IncludedElements
 
         return $ids;
     }
+
+    /**
+     * Whether the user may access the page an element is stored on (Contao's
+     * page mounts): only then are its texts sent to the editor.
+     *
+     * @param array<string, mixed> $row     a row of tl_content
+     * @param array<int, bool>     $allowed answers per page, kept for the request
+     */
+    public function mayAccess(array $row, array &$allowed = []): bool
+    {
+        $page = $this->places->pageOf($row);
+
+        return $allowed[$page] ??= $page > 0 && $this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_PAGE, $page);
+    }
+
 }

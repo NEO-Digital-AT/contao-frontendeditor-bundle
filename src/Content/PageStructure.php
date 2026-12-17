@@ -218,8 +218,9 @@ final class PageStructure
      * page that shows them (null: none, e.g. a module of the layout), each
      * followed by the groups of elements in its elements. An included
      * element is edited where it is shown; it stays where it is stored, so
-     * it cannot be moved, copied, hidden or deleted here: that would change
-     * every page that shows it.
+     * it and the elements in it cannot be moved, copied, hidden or deleted
+     * here, and nothing is inserted into it: that would change every page
+     * that shows it.
      *
      * @param array<int, list<array<string, mixed>>> $byHost host ID (0: none) => rows of tl_content
      *
@@ -243,15 +244,21 @@ final class PageStructure
                 $articles[$articleId] ??= $articleId > 0 ? (string) $this->db->fetchOne('SELECT title FROM tl_article WHERE id = ?', [$articleId]) : '';
                 $language = (string) $page?->language;
 
-                $elements[] = [
+                $fixed = [
                     'included' => ['page' => (string) $page?->title, 'pageId' => $pageId, 'article' => $articles[$articleId]],
                     'canMove' => false,
                     'canCopy' => false,
                     'canToggle' => false,
                     'canDelete' => false,
-                ] + $this->element($row, $language) + ['translation' => $this->translationOf($row)];
+                ];
+                $elements[] = $fixed + $this->element($row, $language) + ['translation' => $this->translationOf($row)];
 
-                array_push($nested, ...$this->nestedGroups([$row], $language, $articleId, $this->languagesOf($pageId), $pageId));
+                // The elements inside it are stored with it: the same holds for them, and nothing is inserted there.
+                foreach ($this->nestedGroups([$row], $language, $articleId, $this->languagesOf($pageId), $pageId) as $group) {
+                    $group['canCreate'] = false;
+                    $group['elements'] = array_map(static fn (array $element): array => $fixed + $element, $group['elements']);
+                    $nested[] = $group;
+                }
             }
 
             $groups[] = [
