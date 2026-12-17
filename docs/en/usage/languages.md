@@ -230,6 +230,16 @@ In the view **Languages**, **Translate whole page** makes proposals for
 - every outdated element: all its texts,
 - every element with texts that are not translated yet: only those texts.
 
+Without a translation service the button is shown, but not highlighted. A
+click, like **Translate all fields** and **Translate this field** in the
+translation window, opens the dialog **No translation service set up** and
+translates nothing. Users who may open *Access keys and licences* get **Enter
+key**, which opens that page in a new tab (**Open settings**, which opens the
+settings of the editor, when only the choice of the service or the model of
+the AI connection is missing). Everyone else reads that the administrator has
+to set up a service. Once it is set up, a new click works without loading the
+page again: the editor asks the server anew.
+
 If there is nothing to translate, a note says so instead: "Nothing to translate:
 all elements in (language) are up to date." If elements are missing in the
 version, the note says they have to be taken over first (**Take over
@@ -501,7 +511,7 @@ be translated on its own.
 | No question about the other languages after a new element, an image or deleting | The page has no linked language versions, the licence is not Plus, or you lack the switch **Edit language versions (Plus)** | Link the pages (administrator); see [Permissions](../permissions.md). |
 | "… not possible (no permission)" after a question about the other languages | You may not change, move or delete the element in that language, or create one there | Ask your administrator; see [Permissions](../permissions.md). |
 | No **Languages** button | The page has no linked language versions, or you lack the switch | Link the pages (administrator); see [Permissions](../permissions.md). |
-| "Translations need a translation service …" | No translation service is set up or chosen | Administrator: set one up under *Access keys and licences* and choose it in the settings of the editor. |
+| Dialog **No translation service set up** | No service has its key on *Access keys and licences*, or the chosen one lacks its key or (AI connection) its model | **Enter key** or **Open settings** in the dialog; without that button ask your administrator. Then click again, no reload needed. |
 | "… refused the translation" (with the name of the service) | Key, region or model wrong, or the characters of the plan used up | Administrator: **Test connection** in the section of the service. |
 | An included element is shown as **missing** | The page it is stored on has no linked language version, or the element is missing there | Link the pages with changelanguage (administrator), then assign or take it over on the element's page. |
 | Elements show as **missing** although they exist in the other language | The elements stand in another order, have other types or do not show the same thing, so they were not assigned automatically | Assign them with **Assign element**; an element of the other language without counterpart stands at the end of its article. |

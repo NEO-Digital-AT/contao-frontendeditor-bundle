@@ -5799,6 +5799,44 @@
         }
     }
 
+    // Whether a translation can be requested. Without a translation service the server is asked again (it may have
+    // been set up in the back end meanwhile); if it is still missing, a dialog says what is missing and, for users
+    // who may open that page of the back end, leads there.
+    async function translationReady() {
+        if (editions().translateReady) {
+            return true;
+        }
+
+        try {
+            const data = await api('/page/' + config.page);
+
+            if (state.structure?.editions && data.editions) {
+                for (const key of ['translateReady', 'translateService', 'translateSetup']) {
+                    state.structure.editions[key] = data.editions[key];
+                }
+            }
+        } catch (e) {
+            // The dialog below says what is known.
+        }
+
+        if (editions().translateReady) {
+            return true;
+        }
+
+        const setup = editions().translateSetup || { step: 'access', url: null };
+
+        await openDialog({
+            title: t('tr_missing_title'),
+            text: t(setup.url ? 'tr_missing_' + setup.step : 'tr_missing_admin'),
+            buttons: setup.url ? [
+                { label: t('tr_missing_open_' + setup.step), value: () => { window.open(config.backend + setup.url, '_blank', 'noopener'); }, primary: true },
+                { label: t('close'), value: null },
+            ] : [{ label: t('close'), value: null, primary: true }],
+        });
+
+        return false;
+    }
+
     // Proposals of the translation service for the given texts (null: every one the user may change).
     async function proposeTranslation(addresses) {
         const tr = state.translation;
@@ -5807,10 +5845,7 @@
             return;
         }
 
-        if (!editions().translateReady) {
-            tr.message = t('error.translate_not_configured');
-            renderTranslation();
-
+        if (!(await translationReady())) {
             return;
         }
 
@@ -6080,7 +6115,7 @@
                 choice('nfe-tr-language', t('tr_into'), data.languages.filter((version) => version.page !== tr.source), tr.page, (page) => switchTranslation(tr.source, page)),
             ]),
             // Highlighted until something is translated or changed; then Save is the next step.
-            machine ? button(t('tr_propose_all'), { icon: 'translate', className: translationDirty() ? '' : 'nfe-button--primary', action: 'tr-propose-all', onclick: () => proposeTranslation(null) }) : null,
+            machine ? button(t('tr_propose_all'), { icon: 'translate', className: translationDirty() || !ed.translateReady ? '' : 'nfe-button--primary', action: 'tr-propose-all', onclick: () => proposeTranslation(null) }) : null,
         ]));
 
         const body = h('div', { class: 'nfe-tr__body' });
@@ -6563,8 +6598,9 @@
         const rows = langRows().map(({ row }) => row);
         const counts = { outdated: rows.filter((row) => row.status === 'outdated').length, missing: rows.filter((row) => row.status === 'missing').length };
         const applyAll = lang?.proposals.size ? button(t('apply_all'), { icon: 'save', className: 'nfe-button--primary', action: 'lang-apply-all', onclick: applyAllProposals }) : null;
-        // The main action of the view while translations are behind and no proposals wait for "apply".
-        const translateButton = ed.translate ? button(t('translate_page'), { icon: 'translate', className: counts.outdated && !applyAll ? 'nfe-button--primary' : '', action: 'lang-translate-page', onclick: translatePage }) : null;
+        // The main action of the view while translations are behind and no proposals wait for "apply" (and a
+        // translation service is set up: without one a click only says what is missing).
+        const translateButton = ed.translate ? button(t('translate_page'), { icon: 'translate', className: counts.outdated && !applyAll && ed.translateReady ? 'nfe-button--primary' : '', action: 'lang-translate-page', onclick: translatePage }) : null;
 
         if (translateButton && !data && !lang?.busy) {
             translateButton.disabled = true;
@@ -7085,6 +7121,11 @@
     // Proposals for every element whose translation is outdated (all its texts) or that has texts not translated yet
     // (those texts), into the side that is translated into; nothing is saved: the proposals wait in the cards.
     async function translatePage() {
+        // Without a translation service nothing can be translated, whatever the page holds: the dialog says so first.
+        if (!(await translationReady())) {
+            return;
+        }
+
         const lang = state.lang;
         const data = lang.data;
         const all = langRows().map(({ row }) => row);
@@ -7094,12 +7135,6 @@
         // Nothing to translate: a note says why, instead of a click without an answer.
         if (!rows.length) {
             showToast(behind.length ? t('no_permission') : nothingToTranslate(all), null, 'note');
-
-            return;
-        }
-
-        if (!editions().translateReady) {
-            showToast(t('error.translate_not_configured'));
 
             return;
         }

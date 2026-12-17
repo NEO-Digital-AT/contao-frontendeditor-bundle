@@ -50,6 +50,23 @@ final class TranslationService
     }
 
     /**
+     * What is missing before a translation can be requested: '' (nothing),
+     * "access" (no service has its key on "Access keys and licences", or the
+     * chosen one lost it) or "settings" (the access is there, but the settings
+     * of the editor lack something, e.g. the model of the language model).
+     */
+    public function missing(): string
+    {
+        if ($this->isReady()) {
+            return '';
+        }
+
+        $service = $this->service();
+
+        return '' === $service || !$this->translators->hasAccess($service) ? 'access' : 'settings';
+    }
+
+    /**
      * The translator of the service in use.
      *
      * @throws TranslationException when no service is set up

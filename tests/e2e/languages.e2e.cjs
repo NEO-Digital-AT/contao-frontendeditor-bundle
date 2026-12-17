@@ -597,6 +597,60 @@ async function checkIncluded(page, own, versions, texts) {
   }
 }
 
+// Without a translation service: "Translate whole page" is no main action, a click opens a dialog that says what is
+// missing and, for a user who may open that page of the back end, leads there in a new tab; Esc closes it.
+async function checkTranslationMissing(page, pageId, target, texts) {
+  const label = 'no translation service';
+  const editions = (await call(page, '/page/' + pageId)).data?.editions || {};
+
+  if (!editions.translate || editions.translateReady) {
+    console.log('     (' + label + ': not checked, ' + (editions.translate ? 'a service is set up' : 'no permission to translate') + ')');
+
+    return;
+  }
+
+  const setup = editions.translateSetup || {};
+
+  check(label + ': the editor knows what is missing', ['access', 'settings'].includes(setup.step), setup);
+
+  await openLanguages(page, target.id);
+  const translate = ed(page, '[data-action="lang-translate-page"]');
+
+  check(label + ': "' + texts.translate_page + '" is shown', await translate.count() === 1);
+  check(label + ': it is no main action', !(await translate.evaluate((node) => node.classList.contains('nfe-button--primary'))));
+
+  const clickTranslate = () => translate.evaluate((node) => node.click());
+
+  await clickTranslate();
+  const dialog = ed(page, '.nfe-dialog');
+
+  await dialog.waitFor({ timeout: 15000 });
+  check(label + ': a click opens the dialog "' + texts.tr_missing_title + '"', (await dialog.locator('.nfe-dialog__title').textContent()) === texts.tr_missing_title);
+  check(label + ': it says what is missing', (await dialog.locator('.nfe-dialog__text').textContent()) === texts[setup.url ? 'tr_missing_' + setup.step : 'tr_missing_admin']);
+  check(label + ': the focus is in the dialog', await page.evaluate(() => !!document.querySelector('nfe-editor').shadowRoot.activeElement?.closest('.nfe-dialog')));
+  check(label + ': nothing is translated', await ed(page, '.nfe-cmp--busy, .nfe-card--busy').count() === 0);
+
+  if (setup.url) {
+    const open = dialog.locator('button.nfe-button--primary');
+
+    check(label + ': the main button is "' + texts['tr_missing_open_' + setup.step] + '"', (await open.textContent()).trim() === texts['tr_missing_open_' + setup.step]);
+
+    const [tab] = await Promise.all([page.context().waitForEvent('page'), open.click()]);
+    const module = setup.step === 'access' ? 'neo_access' : 'neo_frontendeditor_settings';
+
+    await tab.waitForLoadState('domcontentloaded');
+    check(label + ': it opens "' + module + '" in a new tab', tab.url().includes('do=' + module), tab.url());
+    await tab.close();
+    check(label + ': the dialog closes', await ed(page, '.nfe-dialog').count() === 0);
+    await clickTranslate();
+    await dialog.waitFor({ timeout: 15000 });
+  }
+
+  await page.keyboard.press('Escape');
+  check(label + ': Esc closes the dialog', await ed(page, '.nfe-dialog').count() === 0);
+  await shot(page, 'translation-missing');
+}
+
 (async () => {
   const browser = await chromium.launch();
   const { page } = await openEditor(browser);
@@ -615,6 +669,8 @@ async function checkIncluded(page, own, versions, texts) {
   for (const target of versions.filter((version) => version.id !== pageId)) {
     await checkComparison(page, config, own, target, texts);
   }
+
+  await checkTranslationMissing(page, pageId, versions.find((version) => version.id !== pageId), texts);
 
   // From the structure again: the view links elements by itself, the structure is loaded when it closes.
   if (await ed(page, '.nfe-cmp').count()) {

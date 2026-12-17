@@ -46,7 +46,9 @@ final class EditorViewListener
         'assign', 'assign_title', 'assign_intro', 'assign_none', 'assign_confirm', 'assigned', 'unlinked', 'boot_loading', 'boot_ready',
         'writing_aid', 'writing_aid_of', 'ai', 'writing_aid_note', 'for', 'search_term', 'create_proposals', 'proposal_n',
         'apply', 'requests_left', 'plus', 'plus_intro', 'plus_languages', 'plus_translate', 'plus_outdated', 'enter_license',
-        'changelanguage_missing', 'error.translate_not_configured', 'error.ai_not_configured', 'error.ai_limit_reached',
+        // No translation service yet: what is missing, and the way to set it up
+        'tr_missing_title', 'tr_missing_access', 'tr_missing_settings', 'tr_missing_admin', 'tr_missing_open_access', 'tr_missing_open_settings',
+        'changelanguage_missing', 'error.ai_not_configured', 'error.ai_limit_reached',
         'service_azure', 'service_deepl', 'service_ai',
         // Language versions in step (Plus): the questions after an action on an element (ElementSync)
         'sync_new_title', 'sync_new_text', 'sync_create', 'sync_link', 'sync_link_choose', 'sync_link_none', 'sync_none',

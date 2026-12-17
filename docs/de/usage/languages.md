@@ -243,6 +243,16 @@ In der Ansicht **Sprachen** macht **Ganze Seite übersetzen** Vorschläge für
 - jedes veraltete Element: alle seine Texte,
 - jedes Element mit noch nicht übersetzten Texten: nur diese Texte.
 
+Ohne Übersetzungsdienst steht der Knopf da, aber nicht hervorgehoben. Ein
+Klick öffnet, wie **Alle Felder übersetzen** und **Dieses Feld übersetzen** im
+Übersetzungsfenster, den Dialog **Kein Übersetzungsdienst eingerichtet** und
+übersetzt nichts. Wer *Zugänge und Lizenzen* öffnen darf, bekommt **Schlüssel
+hinterlegen**, das diese Seite in einem neuen Tab öffnet (**Einstellungen
+öffnen** mit den Einstellungen des Editors, wenn nur die Wahl des Dienstes oder
+das Modell der KI-Verbindung fehlt). Alle anderen lesen, dass der Administrator
+einen Dienst einrichten muss. Ist er eingerichtet, wirkt ein neuer Klick ohne
+Neuladen der Seite: Der Editor fragt den Server erneut.
+
 Gibt es nichts zu übersetzen, sagt das stattdessen ein Hinweis: „Nichts zu
 übersetzen: alle Elemente in (Sprache) sind aktuell.“ Fehlen in der
 Sprachversion Elemente, sagt der Hinweis, dass sie zuerst übernommen werden
@@ -527,7 +537,7 @@ sich übersetzt wird, das Icon **Übersetzen**.
 | Nach einem neuen Element, einem Bild oder beim Löschen keine Frage nach den anderen Sprachen | Die Seite hat keine verknüpften Sprachversionen, die Lizenz ist nicht Plus, oder Ihnen fehlt der Schalter **Sprachversionen bearbeiten (Plus)** | Die Seiten verknüpfen (Administrator); siehe [Rechte](../permissions.md). |
 | „… nicht möglich (keine Berechtigung)“ nach einer Frage zu den anderen Sprachen | Sie dürfen das Element in dieser Sprache nicht ändern, verschieben oder löschen oder dort keines anlegen | Fragen Sie Ihren Administrator; siehe [Rechte](../permissions.md). |
 | Kein Knopf **Sprachen** | Die Seite hat keine verknüpften Sprachversionen, oder Ihnen fehlt der Schalter | Die Seiten verknüpfen (Administrator); siehe [Rechte](../permissions.md). |
-| „Für Übersetzungen fehlt ein Übersetzungsdienst …“ | Kein Übersetzungsdienst eingerichtet oder gewählt | Administrator: unter *Zugänge und Lizenzen* einen einrichten und in den Einstellungen des Editors wählen. |
+| Dialog **Kein Übersetzungsdienst eingerichtet** | Kein Dienst hat seinen Schlüssel unter *Zugänge und Lizenzen*, oder dem gewählten fehlt der Schlüssel bzw. (KI-Verbindung) das Modell | Im Dialog **Schlüssel hinterlegen** oder **Einstellungen öffnen**; fehlt der Knopf, den Administrator fragen. Danach erneut klicken, ohne Neuladen. |
 | „… hat die Übersetzung abgelehnt“ (mit dem Namen des Dienstes) | Schlüssel, Region oder Modell falsch, oder die Zeichen des Tarifs sind aufgebraucht | Administrator: **Verbindung prüfen** im Abschnitt des Dienstes. |
 | Elemente stehen als **fehlt** da, obwohl es sie in der anderen Sprache gibt | Die Elemente stehen in anderer Reihenfolge, haben andere Typen oder zeigen nicht dasselbe und wurden deshalb nicht von selbst zugeordnet | Mit **Element zuordnen** zuordnen; ein Element der anderen Sprache ohne Gegenstück steht am Ende seines Artikels. |
 | Zwei Elemente stehen als Paar nebeneinander, die nicht zusammengehören | Der Editor hat sie nach Reihenfolge und Typ zugeordnet | An der rechten Karte **Verknüpfung lösen**, dann das richtige Element mit **Element zuordnen** wählen. |

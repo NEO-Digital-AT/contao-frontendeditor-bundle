@@ -65,6 +65,18 @@ final class TranslationServiceTest extends TestCase
         $this->assertSame('ai', $this->service(new TranslationServices(['ai_api_key' => 'ai-key']), ['translation_service' => 'babelfish'])->service());
     }
 
+    /**
+     * What the editor's note names when no translation can be requested: the
+     * key on "Access keys and licences" or the settings of the editor.
+     */
+    public function testWhatIsMissingBeforeTranslating(): void
+    {
+        $this->assertSame('access', $this->service(new TranslationServices())->missing(), 'no key at all');
+        $this->assertSame('access', $this->service(new TranslationServices(['azure_translator_key' => 'azure-key']), ['translation_service' => 'deepl'])->missing(), 'the chosen service has no key');
+        $this->assertSame('settings', $this->service(new TranslationServices(['ai_api_key' => 'ai-key']), ['translation_service' => 'ai'])->missing(), 'the language model has no model');
+        $this->assertSame('', $this->service(new TranslationServices(['deepl_key' => 'deepl-key:fx']))->missing(), 'ready');
+    }
+
     /** @param array<string, string> $settings */
     private function service(TranslationServices $services, array $settings = []): TranslationService
     {

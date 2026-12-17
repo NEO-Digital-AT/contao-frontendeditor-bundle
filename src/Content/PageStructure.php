@@ -18,6 +18,7 @@ use Contao\Validator;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Neo\BasicBundle\Access\AccessPage;
+use Neo\BasicBundle\Translation\Translators;
 use Neo\FrontendEditorBundle\Ai\WritingAid;
 use Neo\FrontendEditorBundle\Content\SourceMap\TextSources;
 use Neo\FrontendEditorBundle\Controller\StyleController;
@@ -359,6 +360,8 @@ final class PageStructure
             'changelanguageMissing' => $plus && $mayLanguages && !$this->versions->isAvailable() && $this->rootLanguages() > 1,
             'translate' => $plus && $this->access->has(Permission::Translate),
             'translateReady' => $this->translation->isReady(),
+            // What is missing before translating, with the back-end page to set it up where the user may open it.
+            'translateSetup' => $plus && $this->access->has(Permission::Translate) ? $this->translationSetup() : null,
             // Named at every proposal: a machine translation by this service.
             'translateService' => $this->translation->service(),
             'writingAid' => $pro && $this->access->has(Permission::EditContent),
@@ -383,6 +386,31 @@ final class PageStructure
             'design' => $this->access->has(Permission::EditDesign),
             'canOpenAccess' => AccessPage::canOpen(),
         ];
+    }
+
+    /**
+     * Why no translation can be requested yet ("access": a key on "Access keys
+     * and licences", "settings": the settings of the editor) and the query of
+     * the back-end page where that is done, null if this user may not open it
+     * (the note then asks for the administrator). Null when nothing is missing.
+     *
+     * @return array{step: string, url: string|null}|null
+     */
+    private function translationSetup(): array|null
+    {
+        $missing = $this->translation->missing();
+
+        if ('access' === $missing) {
+            $service = $this->translation->service();
+
+            return ['step' => 'access', 'url' => AccessPage::canOpen() ? '?do='.AccessPage::MODULE.('' !== $service ? '#pal_'.Translators::legend($service) : '') : null];
+        }
+
+        if ('settings' === $missing) {
+            return ['step' => 'settings', 'url' => $this->security->isGranted(ContaoCorePermissions::USER_CAN_ACCESS_MODULE, Settings::MODULE) ? '?do='.Settings::MODULE : null];
+        }
+
+        return null;
     }
 
     /**
