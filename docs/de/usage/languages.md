@@ -95,13 +95,15 @@ erst dann kann der Editor das eine aus dem anderen übersetzen. Das meiste
 ordnet der Editor selbst zu (siehe [Automatisch zugeordnet](#automatisch-zugeordnet));
 jede Zuordnung lässt sich lösen und neu setzen.
 
-![Ein Element, das in der anderen Sprache fehlt. 1: Element zuordnen, 2: Element übernehmen.](bilder/languages-missing.png)
+![Ein Element, das in der anderen Sprache fehlt. 1: Element übernehmen, 2: Element zuordnen.](bilder/languages-missing.png)
 
-1. **Element zuordnen** steht an jeder Karte **Fehlt in (Sprache).** und an
-   jedem Element der rechten Spalte, das **nicht verknüpft** ist. Es öffnet die
-   Auswahl.
-2. **Element übernehmen** kopiert das Element stattdessen in die andere Sprache
-   (siehe [Übernehmen](#übernehmen)).
+1. **Element übernehmen** kopiert das Element in die andere Sprache (siehe
+   [Übernehmen](#übernehmen)).
+2. **Element zuordnen** verbindet es stattdessen mit einem Element, das dort
+   schon steht. Der Knopf steht an jeder Karte **Fehlt in (Sprache).** und an
+   jedem Element der rechten Spalte, das **nicht verknüpft** ist, und öffnet
+   die Auswahl. Gibt es kein Element, das passt, ist **Element übernehmen** die
+   hervorgehobene Aktion.
 
 ![Die Auswahl „Element in (Sprache) zuordnen“. 1: nur Elemente vom gleichen Typ, die noch frei sind, 2: Zuordnen.](bilder/languages-assign.png)
 

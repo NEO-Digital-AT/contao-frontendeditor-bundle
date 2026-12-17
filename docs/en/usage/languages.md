@@ -93,12 +93,14 @@ only then can the editor translate one from the other. The editor assigns most
 of them itself (see [Assigned automatically](#assigned-automatically)); every
 assignment can be removed and made again.
 
-![An element missing in the other language. 1: Assign element, 2: Take over element.](bilder/languages-missing.png)
+![An element missing in the other language. 1: Take over element, 2: Assign element.](bilder/languages-missing.png)
 
-1. **Assign element** is on every card **Missing in (language).** and on every
-   element in the right column that is **not linked**. It opens the choice.
-2. **Take over element** copies the element into the other language instead
-   (see [Take over](#take-over)).
+1. **Take over element** copies the element into the other language (see
+   [Take over](#take-over)).
+2. **Assign element** connects it with an element that is there already
+   instead. It is on every card **Missing in (language).** and on every element
+   in the right column that is **not linked**, and opens the choice. If no
+   element fits, **Take over element** is the highlighted action.
 
 ![The choice "Assign element in (language)". 1: only free elements of the same type, 2: Assign.](bilder/languages-assign.png)
 

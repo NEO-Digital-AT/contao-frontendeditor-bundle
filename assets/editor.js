@@ -6830,8 +6830,15 @@
         if (!other && side === 'right') {
             const candidates = leftCandidates(row);
 
+            // Without an element to assign it to, taking it over is the main action.
             if (row.adopt && (row.adopt.main || state.structure?.permissions.editStructure)) {
-                actions.append(button(t('adopt_main', { language: data.left.name }), { icon: 'copy', onclick: () => adoptRow(row) }));
+                const take = button(t('adopt_main', { language: data.left.name }), { icon: 'copy', className: candidates.length ? '' : 'nfe-button--primary', onclick: () => adoptRow(row) });
+
+                if (candidates.length) {
+                    actions.append(take);
+                } else {
+                    last.push(take);
+                }
             }
 
             if (candidates.length) {
@@ -6899,9 +6906,10 @@
         const actions = h('div', { class: 'nfe-card__actions nfe-actions nfe-actions--wrap' });
         const parentMissing = row.depth && !row.rightParent;
 
-        // By importance from left to right: the main action at the right end.
+        // By importance from left to right: the main action at the right end; without an element to assign, taking
+        // the element over.
         if (row.adopt && (row.adopt.main || state.structure?.permissions.editStructure)) {
-            actions.append(button(t('adopt'), { icon: 'copy', onclick: () => adoptRow(row) }));
+            actions.append(button(t('adopt'), { icon: 'copy', className: candidates.length ? '' : 'nfe-button--primary', onclick: () => adoptRow(row) }));
         }
 
         if (candidates.length) {
