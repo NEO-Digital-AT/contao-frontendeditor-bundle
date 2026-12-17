@@ -23,6 +23,11 @@ use Doctrine\DBAL\Connection;
  *
  * Once per container pair (tl_neo_fe_pairing): a link someone removed later is
  * not made again, and elements added later are not paired by position.
+ *
+ * When the articles of a page are paired differently than before (articles
+ * used to be paired by position, which shifted them after an article only one
+ * language has), the links made between the articles of the earlier pair are
+ * removed with it, and the new pair is paired afresh.
  */
 final class ElementPairing
 {
@@ -50,8 +55,10 @@ final class ElementPairing
     public function pair(int $mainPageId, int $targetPageId, string $language, callable $mayLink, array $exclude = []): int
     {
         $made = 0;
+        $map = $this->versions->articleMap($mainPageId, $targetPageId);
+        $this->forgetChangedPairs($mainPageId, $targetPageId, $map);
 
-        foreach ($this->versions->articleMap($mainPageId, $targetPageId) as $mainArticle => $targetArticle) {
+        foreach ($map as $mainArticle => $targetArticle) {
             $made += $this->pairContainer('tl_article', $mainArticle, $targetArticle, $language, $mayLink, 0, $exclude);
         }
 
@@ -99,6 +106,57 @@ final class ElementPairing
         }
 
         return $made;
+    }
+
+    /**
+     * Article pairs of the two pages paired before that are no pair now: the
+     * links between their elements belonged to that pair and go with it.
+     *
+     * @param array<int, int> $map main article => article of the version, as paired now
+     */
+    private function forgetChangedPairs(int $mainPageId, int $targetPageId, array $map): void
+    {
+        $mainArticles = array_map('intval', $this->db->fetchFirstColumn('SELECT id FROM tl_article WHERE pid = ?', [$mainPageId]));
+        $targetArticles = array_map('intval', $this->db->fetchFirstColumn('SELECT id FROM tl_article WHERE pid = ?', [$targetPageId]));
+
+        if ([] === $mainArticles || [] === $targetArticles) {
+            return;
+        }
+
+        $earlier = $this->db->fetchAllAssociative(
+            "SELECT main_article, target_article FROM ".self::TABLE." WHERE ptable = 'tl_article' AND main_article IN (?) AND target_article IN (?)",
+            [$mainArticles, $targetArticles],
+            [ArrayParameterType::INTEGER, ArrayParameterType::INTEGER],
+        );
+
+        foreach ($earlier as $pair) {
+            if (($map[(int) $pair['main_article']] ?? null) !== (int) $pair['target_article']) {
+                $this->unpairContainer('tl_article', (int) $pair['main_article'], (int) $pair['target_article']);
+            }
+        }
+    }
+
+    /** Removes the links between the elements of two containers (and of the elements in them) and their pairing. */
+    private function unpairContainer(string $ptable, int $mainPid, int $targetPid, int $depth = 0): void
+    {
+        $mainIds = array_map('intval', array_column($this->elements($ptable, $mainPid), 'id'));
+        $targetIds = array_map('intval', array_column($this->elements($ptable, $targetPid), 'id'));
+
+        foreach ($this->links->ofMains($mainIds) as $mainId => $links) {
+            foreach ($links as $link) {
+                if (!\in_array((int) $link['element'], $targetIds, true)) {
+                    continue;
+                }
+
+                if ($depth < self::MAX_DEPTH) {
+                    $this->unpairContainer('tl_content', (int) $mainId, (int) $link['element'], $depth + 1);
+                }
+
+                $this->links->unlink((int) $link['id']);
+            }
+        }
+
+        $this->db->delete(self::TABLE, ['ptable' => $ptable, 'main_article' => $mainPid, 'target_article' => $targetPid]);
     }
 
     /**

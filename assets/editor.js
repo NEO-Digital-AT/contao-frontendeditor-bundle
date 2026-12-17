@@ -6675,10 +6675,17 @@
         titleActions(actions);
     }
 
+    // The elements to link to: only those of the same type (a headline to a headline), as long as there are any.
+    function sameTypeFirst(rows, type, side) {
+        const same = rows.filter((other) => other[side]?.type === type);
+
+        return same.length ? same : rows;
+    }
+
     // An element missing in the version: taken over into the matching container there (article, the element it is
     // in, the post), or linked to an element of the version in that container that has no counterpart.
     function missingCard(row, group, data) {
-        const candidates = group.rows.filter((other) => other.status === 'unlinked' && other.target?.canUpdate && other.targetParent === row.targetParent);
+        const candidates = sameTypeFirst(group.rows.filter((other) => other.status === 'unlinked' && other.target?.canUpdate && other.targetParent === row.targetParent), row.main.type, 'target');
         const actions = h('div', { class: 'nfe-card__actions nfe-actions' });
         const parentMissing = row.depth && !row.targetParent;
 
@@ -6703,7 +6710,7 @@
     // An element only the version has (often written there first): taken over into the main language, or linked to an
     // element missing in the version. Where taking over is not possible, the card says why.
     function unlinkedCard(row, group, data) {
-        const candidates = group.rows.filter((other) => other.status === 'missing' && other.main && other.mainParent === row.mainParent && row.mainParent);
+        const candidates = sameTypeFirst(group.rows.filter((other) => other.status === 'missing' && other.main && other.mainParent === row.mainParent && row.mainParent), row.target.type, 'main');
         const actions = h('div', { class: 'nfe-card__actions nfe-actions' });
         // Without the container in the main language (article, the element it is in, the post) there is no place for it.
         const missingParent = row.depth ? 'parent_missing' : (group.kind === 'post' ? 'post_missing' : 'article_missing');

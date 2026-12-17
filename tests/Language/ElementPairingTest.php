@@ -124,6 +124,41 @@ final class ElementPairingTest extends TestCase
     }
 
     /**
+     * Articles paired by position before: the English page has its articles in
+     * another order, so the rooms were paired with the motto and the motto
+     * with the rooms, and their texts got linked crosswise. Paired by content
+     * now, the crosswise links go with the old pairs and the elements are
+     * paired afresh.
+     */
+    public function testLinksOfArticlesPairedByPositionBeforeAreReplacedByThoseOfTheArticlesPairedByContent(): void
+    {
+        $this->db->update('tl_article', ['sorting' => 128], ['id' => 7]);
+        $this->db->insert('tl_article', ['id' => 8, 'pid' => 2, 'tstamp' => 1, 'sorting' => 256, 'title' => 'Motto']);
+        $this->db->update('tl_article', ['sorting' => 256], ['id' => 25]);
+        $this->db->insert('tl_article', ['id' => 26, 'pid' => 24, 'tstamp' => 1, 'sorting' => 128, 'title' => 'Motto']);
+        $deRooms = $this->elements(7, 100, ['headline', 'text']);
+        $deMotto = $this->elements(8, 110, ['text', 'text']);
+        $enMotto = $this->elements(26, 200, ['text', 'text']);
+        $enRooms = $this->elements(25, 210, ['headline', 'text']);
+        $this->links->link($deRooms[1], $enMotto[0], 'en', 'old');
+        $this->links->link($deMotto[0], $enRooms[1], 'en', 'old');
+        $this->db->insert(ElementPairing::TABLE, ['tstamp' => 1, 'ptable' => 'tl_article', 'main_article' => 7, 'target_article' => 26]);
+        $this->db->insert(ElementPairing::TABLE, ['tstamp' => 1, 'ptable' => 'tl_article', 'main_article' => 8, 'target_article' => 25]);
+
+        $this->assertSame(4, $this->pairing()->pair(2, 24, 'en', static fn (): bool => true));
+
+        foreach ([[$deRooms, $enRooms], [$deMotto, $enMotto]] as [$de, $en]) {
+            foreach ($en as $i => $id) {
+                $this->assertSame($de[$i], (int) $this->links->ofElement($id)['main']);
+                $this->assertNotSame('old', $this->links->ofElement($id)['source_hash']);
+            }
+        }
+
+        $pairs = $this->db->fetchAllNumeric('SELECT main_article, target_article FROM '.ElementPairing::TABLE.' ORDER BY main_article');
+        $this->assertSame([[7, 25], [8, 26]], array_map(static fn (array $pair): array => array_map('intval', $pair), $pairs));
+    }
+
+    /**
      * The accordions of both pages are paired by position; the elements in
      * them by the link of their accordions and their position (an element only
      * one side has does not shift the rest), and so on one level deeper.

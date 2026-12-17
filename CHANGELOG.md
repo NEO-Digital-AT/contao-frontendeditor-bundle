@@ -4,6 +4,12 @@ All notable changes to this extension are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- **Plus, languages:** articles that are not linked with changelanguage are paired by what they contain (types of their elements in order; the same image, gallery, module or form; the same title), no longer by their position. An article only one language has, or another order of the articles, no longer shifts every article after it. Links made between articles that were paired by position before are removed once, and the articles are paired afresh.
+- **Plus, languages:** **Link** offers the elements of the same type first (a headline for a headline), the others only when there is none.
+
 ## [1.0.2] - 2026-11-23
 
 ### Added

@@ -291,6 +291,15 @@ undo list.
 - **Link**: connects two existing elements; **…** › **Remove link** separates
   them.
 
+Which article belongs to which: an article linked with changelanguage belongs
+to its article in the main language. The others are paired by what they
+contain, column by column: the types of their elements in order, the same
+image, gallery, module or form, the same title. An article only one language
+has, or another order of the articles, therefore does not shift the others.
+Articles left over are paired in order where they have a type of element in
+common or one of them is empty (a new language version); an article without a
+counterpart stands alone at the end.
+
 Versions made before the editor: the first time a page is compared, the editor
 links the elements of each article that belong to none yet, where they stand in
 the same order with the same type (an element only one side has does not shift
@@ -384,6 +393,7 @@ be translated on its own.
 | "Translations need a translation service …" | No translation service is set up or chosen | Administrator: set one up under *Access keys and licences* and choose it in the settings of the editor. |
 | "… refused the translation" (with the name of the service) | Key, region or model wrong, or the characters of the plan used up | Administrator: **Test connection** in the section of the service. |
 | All elements of the version show as **missing** although they exist | The elements stand in another order or have other types, so they were not linked automatically | **Link** them; an element of the version without counterpart stays at the end of its article. |
+| Two articles stand side by side that do not belong together | They contain too little to tell them apart (for example only one text each) | Link the articles with changelanguage in the back end; the editor then follows that link. |
 | A language version is not offered | You have no access to that language's pages | Ask your administrator. |
 | A text in the translation window is greyed out | You may not change that field, or the entry exists only in the main language | Ask your administrator for the field; add the entry to the element in the version. |
 | Image texts are greyed out | You may not edit files in the file manager, or the file lies outside your file mounts | Ask your administrator. |

@@ -307,6 +307,16 @@ Wiederherstellen-Liste.
 - **Verknüpfen**: verbindet zwei vorhandene Elemente; **…** › **Verknüpfung
   lösen** trennt sie.
 
+Welcher Artikel zu welchem gehört: Ein mit changelanguage verknüpfter Artikel
+gehört zu seinem Artikel in der Hauptsprache. Die übrigen ordnet der Editor
+nach ihrem Inhalt zu, Spalte für Spalte: die Typen ihrer Elemente in ihrer
+Reihenfolge, dasselbe Bild, dieselbe Galerie, dasselbe Modul oder Formular,
+derselbe Titel. Ein Artikel, den nur eine Sprache hat, oder eine andere
+Reihenfolge der Artikel verschiebt die übrigen deshalb nicht. Was übrig bleibt,
+ordnet er der Reihe nach zu, wo die Artikel einen Elementtyp gemeinsam haben
+oder einer leer ist (eine neue Sprachversion); ein Artikel ohne Gegenstück
+steht allein am Ende.
+
 Sprachversionen von vor dem Editor: Beim ersten Vergleich einer Seite verknüpft
 der Editor die Elemente jedes Artikels, die noch zu keinem gehören, wo sie in
 derselben Reihenfolge mit demselben Typ stehen (ein Element, das nur eine Seite
@@ -405,6 +415,7 @@ sich übersetzt wird, das Icon **Übersetzen**.
 | „Für Übersetzungen fehlt ein Übersetzungsdienst …“ | Kein Übersetzungsdienst eingerichtet oder gewählt | Administrator: unter *Zugänge und Lizenzen* einen einrichten und in den Einstellungen des Editors wählen. |
 | „… hat die Übersetzung abgelehnt“ (mit dem Namen des Dienstes) | Schlüssel, Region oder Modell falsch, oder die Zeichen des Tarifs sind aufgebraucht | Administrator: **Verbindung prüfen** im Abschnitt des Dienstes. |
 | Alle Elemente der Version stehen als **fehlt** da, obwohl es sie gibt | Die Elemente stehen in anderer Reihenfolge oder haben andere Typen und wurden deshalb nicht von selbst verknüpft | Mit **Verknüpfen** verbinden; ein Element der Version ohne Gegenstück steht am Ende seines Artikels. |
+| Zwei Artikel stehen nebeneinander, die nicht zusammengehören | Sie enthalten zu wenig, um sie zu unterscheiden (etwa nur je einen Text) | Die Artikel im Backend mit changelanguage verknüpfen; der Editor folgt dann dieser Verknüpfung. |
 | Eine Sprachversion wird nicht angeboten | Sie haben keinen Zugriff auf die Seiten dieser Sprache | Beim Administrator nachfragen. |
 | Ein Text im Übersetzungsfenster ist grau | Sie dürfen das Feld nicht ändern, oder den Eintrag gibt es nur in der Hauptsprache | Beim Administrator nach dem Feld fragen; den Eintrag in der Sprachversion im Element anlegen. |
 | Bildtexte sind grau | Sie dürfen in der Dateiverwaltung keine Dateien bearbeiten, oder die Datei liegt außerhalb Ihrer Dateifreigaben | Beim Administrator nachfragen. |
