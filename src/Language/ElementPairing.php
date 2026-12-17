@@ -24,14 +24,19 @@ use Doctrine\DBAL\Connection;
  * Once per container pair (tl_neo_fe_pairing): a link someone removed later is
  * not made again, and elements added later are not paired by position.
  *
- * When the articles of a page are paired differently than before (articles
- * used to be paired by position, which shifted them after an article only one
- * language has), the links made between the articles of the earlier pair are
- * removed with it, and the new pair is paired afresh.
+ * Articles used to be paired by position, which shifted them after an article
+ * only one language has. A pair made that way that the content of the articles
+ * contradicts is replaced once: the links between its elements go with it (as
+ * far as the user may change those elements) and the new pair is paired
+ * afresh. Pairs found by content are marked and stay, also when a later change
+ * of the content would make other articles look more alike.
  */
 final class ElementPairing
 {
     public const TABLE = 'tl_neo_fe_pairing';
+
+    /** tl_neo_fe_pairing.matched of a pair of articles found by what they contain. */
+    public const BY_CONTENT = 'content';
 
     private const MAX_DEPTH = 10;
 
@@ -56,9 +61,14 @@ final class ElementPairing
     {
         $made = 0;
         $map = $this->versions->articleMap($mainPageId, $targetPageId);
-        $this->forgetChangedPairs($mainPageId, $targetPageId, $map);
+        [$blockedMain, $blockedTarget] = $this->forgetChangedPairs($mainPageId, $targetPageId, $map, $mayLink);
 
         foreach ($map as $mainArticle => $targetArticle) {
+            // Still linked to the elements of an earlier pair this user may not undo.
+            if (isset($blockedMain[$mainArticle]) || isset($blockedTarget[$targetArticle])) {
+                continue;
+            }
+
             $made += $this->pairContainer('tl_article', $mainArticle, $targetArticle, $language, $mayLink, 0, $exclude);
         }
 
@@ -109,54 +119,99 @@ final class ElementPairing
     }
 
     /**
-     * Article pairs of the two pages paired before that are no pair now: the
-     * links between their elements belonged to that pair and go with it.
+     * Pairs of articles of the two pages made before by their position: one
+     * the content confirms is marked as found by content; one it contradicts
+     * goes with the links between its elements, as far as the user may change
+     * those elements (as for "Remove link").
      *
-     * @param array<int, int> $map main article => article of the version, as paired now
+     * @param array<int, int>                      $map     main article => article of the version, as paired now
+     * @param callable(array<string, mixed>): bool $mayLink
+     *
+     * @return array{0: array<int, true>, 1: array<int, true>} articles of the main page and of the version still bound to an earlier pair
      */
-    private function forgetChangedPairs(int $mainPageId, int $targetPageId, array $map): void
+    private function forgetChangedPairs(int $mainPageId, int $targetPageId, array $map, callable $mayLink): array
     {
+        $blocked = [[], []];
         $mainArticles = array_map('intval', $this->db->fetchFirstColumn('SELECT id FROM tl_article WHERE pid = ?', [$mainPageId]));
         $targetArticles = array_map('intval', $this->db->fetchFirstColumn('SELECT id FROM tl_article WHERE pid = ?', [$targetPageId]));
 
         if ([] === $mainArticles || [] === $targetArticles) {
-            return;
+            return $blocked;
         }
 
         $earlier = $this->db->fetchAllAssociative(
-            "SELECT main_article, target_article FROM ".self::TABLE." WHERE ptable = 'tl_article' AND main_article IN (?) AND target_article IN (?)",
+            'SELECT id, main_article, target_article FROM '.self::TABLE." WHERE ptable = 'tl_article' AND matched = '' AND main_article IN (?) AND target_article IN (?)",
             [$mainArticles, $targetArticles],
             [ArrayParameterType::INTEGER, ArrayParameterType::INTEGER],
         );
 
         foreach ($earlier as $pair) {
-            if (($map[(int) $pair['main_article']] ?? null) !== (int) $pair['target_article']) {
-                $this->unpairContainer('tl_article', (int) $pair['main_article'], (int) $pair['target_article']);
+            $mainArticle = (int) $pair['main_article'];
+            $targetArticle = (int) $pair['target_article'];
+
+            if (($map[$mainArticle] ?? null) === $targetArticle) {
+                $this->db->update(self::TABLE, ['matched' => self::BY_CONTENT], ['id' => (int) $pair['id']]);
+
+                continue;
+            }
+
+            $links = [];
+            $pairs = [];
+            $this->linksBetween('tl_article', $mainArticle, $targetArticle, 0, $links, $pairs);
+
+            foreach ($links as [, $targetRow]) {
+                if (!$mayLink($targetRow)) {
+                    $blocked[0][$mainArticle] = true;
+                    $blocked[1][$targetArticle] = true;
+
+                    continue 2;
+                }
+            }
+
+            foreach ($links as [$linkId]) {
+                $this->links->unlink($linkId);
+            }
+
+            foreach ($pairs as [$ptable, $mainPid, $targetPid]) {
+                $this->db->delete(self::TABLE, ['ptable' => $ptable, 'main_article' => $mainPid, 'target_article' => $targetPid]);
             }
         }
+
+        return $blocked;
     }
 
-    /** Removes the links between the elements of two containers (and of the elements in them) and their pairing. */
-    private function unpairContainer(string $ptable, int $mainPid, int $targetPid, int $depth = 0): void
+    /**
+     * The links between the elements of two containers and of the elements in
+     * them, and the pairs of containers they make.
+     *
+     * @param list<array{0: int, 1: array<string, mixed>}> $links link ID and the element of the version
+     * @param list<array{0: string, 1: int, 2: int}>       $pairs
+     */
+    private function linksBetween(string $ptable, int $mainPid, int $targetPid, int $depth, array &$links, array &$pairs): void
     {
+        $pairs[] = [$ptable, $mainPid, $targetPid];
         $mainIds = array_map('intval', array_column($this->elements($ptable, $mainPid), 'id'));
-        $targetIds = array_map('intval', array_column($this->elements($ptable, $targetPid), 'id'));
+        $targetRows = [];
 
-        foreach ($this->links->ofMains($mainIds) as $mainId => $links) {
-            foreach ($links as $link) {
-                if (!\in_array((int) $link['element'], $targetIds, true)) {
+        foreach ($this->elements($ptable, $targetPid) as $row) {
+            $targetRows[(int) $row['id']] = $row;
+        }
+
+        foreach ($this->links->ofMains($mainIds) as $mainId => $mainLinks) {
+            foreach ($mainLinks as $link) {
+                $element = (int) $link['element'];
+
+                if (!isset($targetRows[$element])) {
                     continue;
                 }
 
-                if ($depth < self::MAX_DEPTH) {
-                    $this->unpairContainer('tl_content', (int) $mainId, (int) $link['element'], $depth + 1);
-                }
+                $links[] = [(int) $link['id'], $targetRows[$element]];
 
-                $this->links->unlink((int) $link['id']);
+                if ($depth < self::MAX_DEPTH) {
+                    $this->linksBetween('tl_content', (int) $mainId, $element, $depth + 1, $links, $pairs);
+                }
             }
         }
-
-        $this->db->delete(self::TABLE, ['ptable' => $ptable, 'main_article' => $mainPid, 'target_article' => $targetPid]);
     }
 
     /**
@@ -201,7 +256,7 @@ final class ElementPairing
             $this->links->link((int) $mainRow['id'], (int) $targetRow['id'], $language, $this->hashes->of($mainRow));
         }
 
-        $this->db->insert(self::TABLE, ['tstamp' => time(), 'ptable' => $ptable, 'main_article' => $mainPid, 'target_article' => $targetPid]);
+        $this->db->insert(self::TABLE, ['tstamp' => time(), 'ptable' => $ptable, 'main_article' => $mainPid, 'target_article' => $targetPid, 'matched' => self::BY_CONTENT]);
 
         return \count($pairs);
     }

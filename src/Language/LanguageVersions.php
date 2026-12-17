@@ -11,6 +11,8 @@ use Contao\CoreBundle\Security\ContaoCorePermissions;
 use Contao\PageModel;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
+use Doctrine\DBAL\ParameterType;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Terminal42\ChangeLanguage\PageFinder;
@@ -107,9 +109,11 @@ final class LanguageVersions
 
     /**
      * Which article of the target page belongs to which article of the main
-     * page: by tl_article.languageMain (changelanguage), the rest by column and
-     * by what the articles contain (ArticleMatching), so an article only one
-     * language has, or another order, does not shift the others.
+     * page: by tl_article.languageMain (changelanguage), then as paired by
+     * content before (tl_neo_fe_pairing, so a later change of the content does
+     * not move a pair), the rest by column and by what the articles contain
+     * (ArticleMatching), so an article only one language has, or another
+     * order, does not shift the others.
      *
      * @return array<int, int> main article ID => target article ID
      */
@@ -126,6 +130,16 @@ final class LanguageVersions
 
             if ($languageMain > 0 && \in_array($languageMain, array_map('intval', array_column($main, 'id')), true) && !isset($map[$languageMain])) {
                 $map[$languageMain] = (int) $article['id'];
+            }
+        }
+
+        $columnOf = static fn (array $articles): array => array_combine(array_map('intval', array_column($articles, 'id')), array_map('strval', array_column($articles, 'inColumn')));
+        $mainColumns = $columnOf($main);
+        $targetColumns = $columnOf($target);
+
+        foreach ($this->pairedByContent(array_keys($mainColumns), array_keys($targetColumns)) as [$mainArticle, $targetArticle]) {
+            if (!isset($map[$mainArticle]) && !\in_array($targetArticle, $map, true) && $mainColumns[$mainArticle] === $targetColumns[$targetArticle]) {
+                $map[$mainArticle] = $targetArticle;
             }
         }
 
@@ -152,6 +166,34 @@ final class LanguageVersions
         }
 
         return $map;
+    }
+
+    /**
+     * Pairs of these articles found by content before (ElementPairing).
+     *
+     * @param list<int> $mainArticles
+     * @param list<int> $targetArticles
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private function pairedByContent(array $mainArticles, array $targetArticles): array
+    {
+        if ([] === $mainArticles || [] === $targetArticles) {
+            return [];
+        }
+
+        try {
+            $rows = $this->db->fetchAllNumeric(
+                'SELECT main_article, target_article FROM '.ElementPairing::TABLE." WHERE ptable = 'tl_article' AND matched = ? AND main_article IN (?) AND target_article IN (?)",
+                [ElementPairing::BY_CONTENT, $mainArticles, $targetArticles],
+                [ParameterType::STRING, ArrayParameterType::INTEGER, ArrayParameterType::INTEGER],
+            );
+        } catch (DbalException) {
+            // Before the database update of this version: no pairs to keep yet.
+            return [];
+        }
+
+        return array_map(static fn (array $row): array => [(int) $row[0], (int) $row[1]], $rows);
     }
 
     /**

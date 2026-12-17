@@ -315,7 +315,8 @@ derselbe Titel. Ein Artikel, den nur eine Sprache hat, oder eine andere
 Reihenfolge der Artikel verschiebt die übrigen deshalb nicht. Was übrig bleibt,
 ordnet er der Reihe nach zu, wo die Artikel einen Elementtyp gemeinsam haben
 oder einer leer ist (eine neue Sprachversion); ein Artikel ohne Gegenstück
-steht allein am Ende.
+steht allein am Ende. Einmal so zugeordnete Artikel bleiben zugeordnet, auch
+wenn sich ihr Inhalt später ändert.
 
 Sprachversionen von vor dem Editor: Beim ersten Vergleich einer Seite verknüpft
 der Editor die Elemente jedes Artikels, die noch zu keinem gehören, wo sie in

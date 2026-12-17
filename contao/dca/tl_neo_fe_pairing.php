@@ -12,6 +12,11 @@ use Contao\DC_Table;
  * main_article and target_article its two records. It does so only once per
  * pair, so it never undoes a link someone removed. No back-end view; deleting
  * a row lets the editor pair those containers again.
+ *
+ * "matched" says how a pair of articles was found: "content" by what the
+ * articles contain (ArticleMatching), empty for pairs made before by their
+ * position. A pair found by content stays as it is; a pair made by position
+ * that the content contradicts is replaced once, with its links.
  */
 $GLOBALS['TL_DCA']['tl_neo_fe_pairing'] = [
     'config' => [
@@ -33,5 +38,6 @@ $GLOBALS['TL_DCA']['tl_neo_fe_pairing'] = [
         'ptable' => ['sql' => "varchar(64) NOT NULL default 'tl_article'"],
         'main_article' => ['sql' => 'int(10) unsigned NOT NULL default 0'],
         'target_article' => ['sql' => 'int(10) unsigned NOT NULL default 0'],
+        'matched' => ['sql' => "varchar(16) NOT NULL default ''"],
     ],
 ];

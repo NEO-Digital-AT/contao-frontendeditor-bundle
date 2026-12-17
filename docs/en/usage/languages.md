@@ -298,7 +298,8 @@ image, gallery, module or form, the same title. An article only one language
 has, or another order of the articles, therefore does not shift the others.
 Articles left over are paired in order where they have a type of element in
 common or one of them is empty (a new language version); an article without a
-counterpart stands alone at the end.
+counterpart stands alone at the end. Articles once paired this way stay
+paired, also when their content changes later.
 
 Versions made before the editor: the first time a page is compared, the editor
 links the elements of each article that belong to none yet, where they stand in

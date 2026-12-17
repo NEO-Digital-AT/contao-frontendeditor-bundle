@@ -7,7 +7,7 @@ All notable changes to this extension are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
-- **Plus, languages:** articles that are not linked with changelanguage are paired by what they contain (types of their elements in order; the same image, gallery, module or form; the same title), no longer by their position. An article only one language has, or another order of the articles, no longer shifts every article after it. Links made between articles that were paired by position before are removed once, and the articles are paired afresh.
+- **Plus, languages:** articles that are not linked with changelanguage are paired by what they contain (types of their elements in order; the same image, gallery, module or form; the same title), no longer by their position. An article only one language has, or another order of the articles, no longer shifts every article after it. A pair found by content stays, also when a later change of the content would make other articles look more alike. Links made between articles that were paired by position before and that their content contradicts are removed once, as far as the user may change those elements, and the articles are paired afresh. Update the database: `tl_neo_fe_pairing` has a new column `matched`.
 - **Plus, languages:** **Link** offers the elements of the same type first (a headline for a headline), the others only when there is none.
 
 ## [1.0.2] - 2026-11-23
