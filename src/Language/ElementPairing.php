@@ -80,7 +80,7 @@ final class ElementPairing
             $made += $this->pairContainer('tl_article', $mainArticle, $targetArticle, $language, $mayLink, 0, $exclude);
         }
 
-        return $made + $this->pairBySameContent($mainPageId, $targetPageId, $language, $mayLink);
+        return $made + $this->pairBySameContent($mainPageId, $targetPageId, $language, $mayLink, $exclude);
     }
 
     /**
@@ -92,8 +92,9 @@ final class ElementPairing
      * pair of pages, like the containers.
      *
      * @param callable(array<string, mixed>): bool $mayLink
+     * @param list<int>                            $exclude elements not to pair (a new element: it is asked for)
      */
-    private function pairBySameContent(int $mainPageId, int $targetPageId, string $language, callable $mayLink): int
+    private function pairBySameContent(int $mainPageId, int $targetPageId, string $language, callable $mayLink, array $exclude = []): int
     {
         if (false !== $this->db->fetchOne('SELECT id FROM '.self::TABLE.' WHERE ptable = ? AND main_article = ? AND target_article = ?', ['tl_page', $mainPageId, $targetPageId])) {
             return 0;
@@ -118,7 +119,7 @@ final class ElementPairing
             foreach ($rows as $row) {
                 $key = ArticleMatching::key($row);
 
-                if (null !== $key && !isset($linked[(int) $row['id']])) {
+                if (null !== $key && !isset($linked[(int) $row['id']]) && !\in_array((int) $row['id'], $exclude, true)) {
                     $groups[$row['type'].'|'.$key][$side][] = $row;
                 }
             }

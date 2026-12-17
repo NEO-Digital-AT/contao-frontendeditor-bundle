@@ -313,6 +313,28 @@ final class ElementPairingTest extends TestCase
     }
 
     /**
+     * A new image the editor asks about (ElementSync) is left out across the
+     * page as well: it is not linked to the image with the same file in the
+     * other language.
+     */
+    public function testANewImageIsNotPairedAcrossThePage(): void
+    {
+        $this->db->insert('tl_article', ['id' => 8, 'pid' => 2, 'tstamp' => 1, 'sorting' => 256, 'title' => 'Bilder']);
+        $this->elements(7, 100, ['headline']);
+        $this->elements(8, 110, ['image']);
+        $this->elements(25, 200, ['image', 'text']);
+
+        foreach ([110 => 'house.jpg', 200 => 'house.jpg'] as $id => $file) {
+            $this->db->update('tl_content', ['singleSRC' => $file], ['id' => $id]);
+        }
+
+        $this->pairing()->pair(2, 24, 'en', static fn (): bool => true, [110]);
+
+        $this->assertSame([], $this->links->ofMains([110]), 'the new German image belongs to nothing');
+        $this->assertNull($this->links->ofElement(200));
+    }
+
+    /**
      * An element linked by hand to an element in another article keeps it: the
      * pairing of its own article does not give it a second element in that
      * language.
