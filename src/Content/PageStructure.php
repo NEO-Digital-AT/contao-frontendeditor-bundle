@@ -259,7 +259,7 @@ final class PageStructure
             'type' => $type,
             'typeLabel' => (string) ($GLOBALS['TL_LANG']['CTE'][$type][0] ?? $type),
             'invisible' => (bool) $row['invisible'],
-            'summary' => $this->summary((string) ($headline['value'] ?? ''), (string) ($row['text'] ?? ''), $image),
+            'summary' => $this->summary((string) ($headline['value'] ?? ''), (string) ($row['text'] ?? ''), $image, $row),
             'canUpdate' => $canUpdate,
             ...$this->access->structureRights($row),
             'fields' => $fields,
@@ -678,12 +678,44 @@ final class PageStructure
     }
 
     /** @param array<string, mixed>|null $image */
-    private function summary(string $headline, string $text, array|null $image): string
+    /**
+     * @param array<string, mixed> $row
+     */
+    /** @var array<string, string> names of modules and forms, per request */
+    private array $names = [];
+
+    /**
+     * The name of the module or form an element shows, or the text of its HTML code.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function reference(array $row): string
+    {
+        foreach (['module' => ['tl_module', 'name'], 'form' => ['tl_form', 'title']] as $field => [$table, $column]) {
+            $id = (int) ($row[$field] ?? 0);
+
+            if ($id > 0 && \in_array((string) ($row['type'] ?? ''), [$field, $field.'s'], true)) {
+                return $this->names[$table.'.'.$id] ??= (string) $this->db->fetchOne('SELECT '.$column.' FROM '.$table.' WHERE id = ?', [$id]);
+            }
+        }
+
+        $code = (string) ($row['html'] ?? '');
+
+        return '' !== $code ? trim(strip_tags(str_replace('><', '> <', $code))) : '';
+    }
+
+    private function summary(string $headline, string $text, array|null $image, array $row = []): string
     {
         $summary = '' !== trim($headline) ? $headline : trim(strip_tags(str_replace('><', '> <', $text)));
 
         if ('' === $summary && null !== $image) {
             $summary = '' !== $image['alt'] ? $image['alt'] : basename($image['path']);
+        }
+
+        // Elements without text of their own (a module, a form, HTML code): what they show, so two of them can be told
+        // apart, e.g. when one is assigned to another in the language view.
+        if ('' === $summary) {
+            $summary = $this->reference($row);
         }
 
         $summary = html_entity_decode((string) preg_replace('/\s+/', ' ', $summary), ENT_QUOTES | ENT_HTML5, 'UTF-8');

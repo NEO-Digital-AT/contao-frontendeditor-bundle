@@ -69,7 +69,11 @@ each changes the back-end language of the users.
 The script sets the back-end language of both users to the language of the
 images and restores it at the end. The image `language-versions` creates the
 page "Herbstangebot" and removes it again; for the image `languages` the
-English text is an outdated translation for the time of the shot. For the image
+English text is an outdated translation for the time of the shot. For the images
+`languages-missing` and `languages-assign` the first headline of `offer` loses its
+link for the time of the shot; `languages-empty` adds an empty text to the first
+article of the page in the other language and deletes it again; `loading` (taken
+first) holds the loading screen by delaying the structure of the page. For the image
 `translation-window` the images of `angebot` and `offer` get a headline, a title and a caption
 for the time of the shot; the image `translate-page-progress` is taken while
 **Translate whole page** runs on it (the proposals are not saved). For

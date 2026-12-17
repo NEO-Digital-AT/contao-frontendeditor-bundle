@@ -6,6 +6,7 @@ namespace Neo\FrontendEditorBundle\Language;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 
 /**
  * Pairs the elements of a language version with those of the main language by
@@ -21,8 +22,15 @@ use Doctrine\DBAL\Connection;
  * every pair of linked elements that contain elements (accordion, element
  * group …): the elements in them are paired the same way.
  *
- * Once per container pair (tl_neo_fe_pairing): a link someone removed later is
- * not made again, and elements added later are not paired by position.
+ * Elements left without a counterpart that show the same thing (the same
+ * image, gallery, module …, the only one of its kind on each page) are paired
+ * across the page as well. Only elements of the same type are ever paired,
+ * and an element of the main language gets at most one element per language,
+ * also when it was linked by hand to an element in another article.
+ *
+ * Once per container pair (tl_neo_fe_pairing; the page-wide pass once per
+ * pair of pages, ptable "tl_page"): a link someone removed later is not made
+ * again, and elements added later are not paired by position.
  *
  * Articles used to be paired by position, which shifted them after an article
  * only one language has. A pair made that way that the content of the articles
@@ -72,7 +80,86 @@ final class ElementPairing
             $made += $this->pairContainer('tl_article', $mainArticle, $targetArticle, $language, $mayLink, 0, $exclude);
         }
 
+        return $made + $this->pairBySameContent($mainPageId, $targetPageId, $language, $mayLink);
+    }
+
+    /**
+     * Elements of the two pages still without a counterpart after the pairs
+     * of containers (e.g. in articles that were not paired, or moved into
+     * another article) that show the same thing: the same type and the same
+     * image, gallery, module, form, included element or video
+     * (ArticleMatching::key), the only one of its kind on each page. Once per
+     * pair of pages, like the containers.
+     *
+     * @param callable(array<string, mixed>): bool $mayLink
+     */
+    private function pairBySameContent(int $mainPageId, int $targetPageId, string $language, callable $mayLink): int
+    {
+        if (false !== $this->db->fetchOne('SELECT id FROM '.self::TABLE.' WHERE ptable = ? AND main_article = ? AND target_article = ?', ['tl_page', $mainPageId, $targetPageId])) {
+            return 0;
+        }
+
+        $main = $this->pageElements($mainPageId);
+        $target = $this->pageElements($targetPageId);
+        $linkedMain = [];
+
+        foreach ($this->links->ofMains(array_map('intval', array_column($main, 'id'))) as $mainId => $links) {
+            foreach ($links as $link) {
+                if ((string) $link['language'] === $language) {
+                    $linkedMain[(int) $mainId] = true;
+                }
+            }
+        }
+
+        $linkedTarget = $this->links->ofElements(array_map('intval', array_column($target, 'id')));
+        $groups = [];
+
+        foreach ([[$main, $linkedMain, 0], [$target, $linkedTarget, 1]] as [$rows, $linked, $side]) {
+            foreach ($rows as $row) {
+                $key = ArticleMatching::key($row);
+
+                if (null !== $key && !isset($linked[(int) $row['id']])) {
+                    $groups[$row['type'].'|'.$key][$side][] = $row;
+                }
+            }
+        }
+
+        $made = 0;
+
+        foreach ($groups as $group) {
+            if (1 !== \count($group[0] ?? []) || 1 !== \count($group[1] ?? []) || !$mayLink($group[1][0])) {
+                continue;
+            }
+
+            $this->links->link((int) $group[0][0]['id'], (int) $group[1][0]['id'], $language, $this->hashes->of($group[0][0]));
+            ++$made;
+        }
+
+        $this->db->insert(self::TABLE, ['tstamp' => time(), 'ptable' => 'tl_page', 'main_article' => $mainPageId, 'target_article' => $targetPageId, 'matched' => self::BY_CONTENT]);
+
         return $made;
+    }
+
+    /**
+     * The elements of the articles of a page and of the elements in them.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pageElements(int $pageId): array
+    {
+        $articles = array_map('intval', $this->db->fetchFirstColumn('SELECT id FROM tl_article WHERE pid = ? AND tstamp > 0', [$pageId]));
+        $rows = [];
+        $pids = $articles;
+        $ptable = 'tl_article';
+
+        for ($depth = 0; [] !== $pids && $depth <= self::MAX_DEPTH; ++$depth) {
+            $level = $this->db->fetchAllAssociative('SELECT * FROM tl_content WHERE ptable = ? AND pid IN (?) AND tstamp > 0 ORDER BY pid, sorting', [$ptable, $pids], [ParameterType::STRING, ArrayParameterType::INTEGER]);
+            array_push($rows, ...$level);
+            $pids = array_map('intval', array_column($level, 'id'));
+            $ptable = 'tl_content';
+        }
+
+        return $rows;
     }
 
     /**
@@ -223,12 +310,13 @@ final class ElementPairing
     {
         $targetIds = array_map('intval', array_column($target, 'id'));
 
-        // Main elements with a counterpart in this container, and elements of the version linked to anything.
+        // Main elements with a counterpart in this language (in this container or elsewhere, e.g. linked by hand to
+        // an element of another article), and elements of the version linked to anything.
         $linkedMain = [];
 
         foreach ($this->links->ofMains(array_map('intval', array_column($main, 'id'))) as $mainId => $links) {
             foreach ($links as $link) {
-                if (\in_array((int) $link['element'], $targetIds, true)) {
+                if ((string) $link['language'] === $language || \in_array((int) $link['element'], $targetIds, true)) {
                     $linkedMain[(int) $mainId] = true;
                 }
             }

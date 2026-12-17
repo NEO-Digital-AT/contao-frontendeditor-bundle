@@ -3,7 +3,7 @@ title: Languages
 summary: Editing the language versions of a page side by side, keeping them in step, machine translation proposals (Azure Translator, DeepL or an AI model), outdated translations.
 audience: users
 language: en
-updated: 2026-11-23
+updated: 2026-12-17
 ---
 
 # Languages
@@ -22,38 +22,109 @@ languages** or **not linked** name what is missing; the context menu opens the
 translation window.
 
 1. Click **Languages** in the head of the sidebar.
-2. Choose the language version. The sidebar widens and shows the page in the
-   main language next to the version, element by element.
+2. Choose the other language at **Compare with**. The sidebar widens and shows
+   two columns: on the left the page that is open, on the right the same page
+   in the language chosen.
 
-![The view "Languages": the main language on the left, the language version on the right, each pair with its state. 1: the language version shown. 2: "Translate whole page". 3: the state of a pair, here "Translation outdated". 4: "Open translation window" of that element.](bilder/languages.png)
+The left column always shows the open page in its order, article by article,
+whether it is the main language or a language version. On the right, next to
+each element, stands the element of the other language assigned to it, or
+**Missing in (language).** The view moves nothing on the page: where an
+element stands is still up to you, in the structure.
+
+![The view "Languages": the open page on the left, the language chosen on the right, each pair with its state. 1: Compare with, 2: column heads, 3: Remove link, 4: state.](bilder/languages.png)
+
+1. **Compare with** chooses the language of the right column. If the page has
+   more than one language version, choose the next one here; each works the
+   same way.
+2. The **column heads** name both languages and stay in place while you
+   scroll. On a narrow screen the cards stand one below the other, each with
+   the code of its language.
+3. **Remove link** on the right card separates a pair (see
+   [Assign elements](#assign-elements)).
+4. The **state** of the pair.
 
 Each pair has a state:
 
 - **current**: the translation matches the main language as it is now,
 - **Translation outdated**: the element in the main language changed after the
   translation,
-- **missing**: the element exists only in the main language,
-- **not linked**: the element exists only in the version, or the elements are
-  not connected yet.
+- **missing**: no element of the other language is assigned to the element,
+- **not linked**: the element in the right column is assigned to no element of
+  the open page. It stands at the end of its article; an article only the
+  other language has follows after all others.
 
-Each element of the version shows what it says and how many of its texts are
-not translated yet. **Open translation window** opens the window of the
-element (below).
+Each card names the type of the element and shows what it shows: the text, for
+an image the image, for a gallery its images, for a module or form its name. A
+card has a fixed height; what does not fit fades out softly. **Show more**
+opens the card, **Show less** closes it again. If an image file is missing on
+the server, its file name stands in place of the image. The card of the
+language version also says how many of its texts are not translated yet.
+**Open translation window** opens the window of the element (below).
 
 Elements inside another element (for example the sections of an accordion or
 the elements of an element group) follow that element, indented one step per
 level, and are compared the same way: with the elements inside its counterpart
-in the version. On the page of a post (a news, an event and posts of other
-extensions built the same way), the elements of the post follow the articles
-as a group of their own, next to the elements of its post in the version (see
-"Posts" below).
+in the other language. On the page of a post (a news, an event and posts of
+other extensions built the same way), the elements of the post follow the
+articles as a group of their own, next to the elements of its post in the
+other language (see "Posts" below).
 
-The view always compares the main language with one version, and **Translate
-whole page** always fills in a version from the main language: the states
-(*current*, *outdated*) are measured against the main language, and a whole
-page translated from a version would overwrite the texts of the main language.
-To translate the other way round or between two versions, open the translation
-window of the element and choose the languages there.
+The states (*current*, *outdated*) are always measured against the main
+language, and **Translate whole page** always fills in a version from the main
+language: a whole page translated from a version would overwrite the texts of
+the main language. To translate the other way round or between two versions,
+open the translation window of the element and choose the languages there.
+
+### Empty elements
+
+An element that shows nothing (for example a text without content or a gallery
+without images) is marked **empty** and has a dashed red border. Mostly it is a
+leftover, so **Delete** is right on its card; for other elements it is in the
+menu **…**. Deleting asks first and works only where your permissions allow it.
+
+![An empty element in the view "Languages". 1: empty, 2: Delete.](bilder/languages-empty.png)
+
+## Assign elements
+
+An element of the open page and one of the other language belong together when
+they are assigned to each other. Only then does the view show their state, and
+only then can the editor translate one from the other. The editor assigns most
+of them itself (see [Assigned automatically](#assigned-automatically)); every
+assignment can be removed and made again.
+
+![An element missing in the other language. 1: Assign element, 2: Take over element.](bilder/languages-missing.png)
+
+1. **Assign element** is on every card **Missing in (language).** and on every
+   element in the right column that is **not linked**. It opens the choice.
+2. **Take over element** copies the element into the other language instead
+   (see [Take over](#take-over)).
+
+![The choice "Assign element in (language)". 1: only free elements of the same type, 2: Assign.](bilder/languages-assign.png)
+
+1. Only elements **of the same type** that are assigned to no element on this
+   page yet can be chosen, each with its article, its text and its image. A
+   headline can therefore never be assigned to a gallery. If there is no such
+   element, the button is not there; the card **Missing in (language).** then
+   says that there is no free element of this type.
+2. **Assign** connects the two. The pair then stands side by side, but the
+   element on the right stays where it was on its page.
+
+**Remove link** on the right card separates a pair. Both elements then stand
+on their own and can be assigned again; the editor does not make a removed
+assignment again by itself.
+
+An assignment works both ways: open the page of the other language and the
+same pair stands there, with the columns swapped. Every language version is
+connected through the element of the main language. If an element of the
+English page is assigned to a German one (main language) and the same German
+one to a French one, the editor also knows the pair English and French,
+without you assigning it there again.
+
+If the editor refuses an assignment, it says why (see
+[Common problems](#common-problems)): the elements have different types, one
+of them is already assigned to another, or, between two language versions,
+neither of them is assigned to an element of the main language.
 
 ## Translate an element
 
@@ -211,8 +282,8 @@ switch **Request translations (Plus)** and a translation service set up.
 Otherwise the new element stays in its language; it can be taken over later
 in the view **Languages**. It asks only where the element has a linked
 counterpart there, or, for a new element, where the page has other languages. Versions made before the editor
-are paired first (see the end of *Take over and link*), so the question also
-comes for elements whose tab still says **not linked**.
+are paired first (see [Assigned automatically](#assigned-automatically)), so
+the question also comes for elements whose tab still says **not linked**.
 
 - **New element** (inserted, or duplicated): when its form is saved and closed,
   choose per language:
@@ -262,34 +333,37 @@ undo list.
 
 ![Deleting on the page of the main language: German ticked, French not; the note says that the French element stays and is no longer linked.](bilder/sync-delete.png)
 
-## Take over and link
+## Take over
 
-- **Take over element**: an element missing in the version is copied there and
-  linked, with a translation proposal right away. It goes into the matching
-  container of the version: the article, the element it is in (for example the
-  accordion), or the post. An element that contains elements takes them along;
-  each of them is linked and still has to be translated. If the container
-  itself is missing in the version, the element says so: take over the
-  container first.
+- **Take over element**: an element missing in the other language is copied
+  there and assigned, with a translation proposal right away. It goes into the
+  matching container of the version: the article, the element it is in (for
+  example the accordion), or the post. An element that contains elements takes
+  them along; each of them is assigned and still has to be translated. If the
+  container itself is missing in the version, the element says so: take over
+  the container first.
 - **Take over into (main language)**: the other way round, for an element that
   exists only in the version, for example because it was written there first.
   It is copied into the page of the main language, at the matching place of
   the article that belongs to its article (after the counterpart of the
-  nearest element before it, otherwise at the top), and linked; the element of
-  the version counts as **current**. The translation window opens right away,
-  from the version into the main language (for example "English → German
+  nearest element before it, otherwise at the top), and assigned; the element
+  of the version counts as **current**. The translation window opens right
+  away, from the version into the main language (for example "English → German
   (main language)"), with proposals where a translation service is set up.
   **Save** writes the translation into the element of the main language; the
   element of the version stays current. Until then the copy in the main
   language shows the texts of the version. Elements inside another element and
   elements of posts go into the matching element or post of the main
   language, and the elements in the element taken over come along, each
-  linked and current. Where taking over is not possible, the element says why
-  instead: the article, the element it is in or the post is missing in the
+  assigned and current. Where taking over is not possible, the element says
+  why instead: the article, the element it is in or the post is missing in the
   main language, or you do not have the permission (see
   [Permissions](../permissions.md)).
-- **Link**: connects two existing elements; **…** › **Remove link** separates
-  them.
+
+**Assign element** (above) connects an existing element without copying
+anything.
+
+## Assigned automatically
 
 Which article belongs to which: an article linked with changelanguage belongs
 to its article in the main language. The others are paired by what they
@@ -301,15 +375,26 @@ common or one of them is empty (a new language version); an article without a
 counterpart stands alone at the end. Articles once paired this way stay
 paired, also when their content changes later.
 
-Versions made before the editor: the first time a page is compared, the editor
-links the elements of each article that belong to none yet, where they stand in
-the same order with the same type (an element only one side has does not shift
-the rest). The elements inside two linked elements (an accordion and its
-counterpart, for example) and the elements of a post and of its post in the
-version are linked the same way, level by level. Such a link counts as current;
-a later change in the main language marks it outdated. This happens once per
-article, element or post: a link you remove is not made again, and elements
-added later are taken over or linked by hand.
+Language versions that existed before the editor: the first time a page is
+compared, the editor assigns the elements that belong to none yet, in three
+steps, each only between elements of the same type:
+
+1. For each pair of articles, the elements that stand in the same order with
+   the same type. An element only one side has does not shift the rest.
+2. The same for the elements inside two assigned elements (an accordion and
+   its counterpart, for example) and the elements of a post and of its post in
+   the version, level by level.
+3. What is left after that, across the whole page: two elements that show the
+   same thing (the same image, gallery, module or form, the same included
+   element or video), when each of the two pages has exactly one such element.
+   This way the editor also finds an element that stands in another article in
+   the version.
+
+An assignment made this way counts as current; a later change in the main
+language marks it outdated. Each step happens once per article, element, post
+and page: an assignment you remove is not made again, and elements added later
+are taken over or assigned by hand. If an automatic assignment is wrong, remove
+it and assign the right element.
 
 ## Posts
 
@@ -393,14 +478,19 @@ be translated on its own.
 | No **Languages** button | The page has no linked language versions, or you lack the switch | Link the pages (administrator); see [Permissions](../permissions.md). |
 | "Translations need a translation service …" | No translation service is set up or chosen | Administrator: set one up under *Access keys and licences* and choose it in the settings of the editor. |
 | "… refused the translation" (with the name of the service) | Key, region or model wrong, or the characters of the plan used up | Administrator: **Test connection** in the section of the service. |
-| All elements of the version show as **missing** although they exist | The elements stand in another order or have other types, so they were not linked automatically | **Link** them; an element of the version without counterpart stays at the end of its article. |
+| Elements show as **missing** although they exist in the other language | The elements stand in another order, have other types or do not show the same thing, so they were not assigned automatically | Assign them with **Assign element**; an element of the other language without counterpart stands at the end of its article. |
+| Two elements stand side by side as a pair that do not belong together | The editor assigned them by order and type | **Remove link** on the right card, then choose the right element with **Assign element**. |
+| **Assign element** is missing on a card | The other language has no free element of the same type on this page, or you may not change the element of the language version | Remove a wrong assignment or take the element over; otherwise ask your administrator. |
+| "Only elements of the same type can be assigned to each other." | The two elements have different types | Choose an element of the same type, or take the element over. |
+| "One of the elements is already assigned to another element …" | The element already belongs to another pair | Remove that link first, then assign again. |
+| "Neither element is assigned to an element of the main language …" | The editor connects two language versions through the element of the main language | First assign or take over one of the two on the page of the main language. |
 | Two articles stand side by side that do not belong together | They contain too little to tell them apart (for example only one text each) | Link the articles with changelanguage in the back end; the editor then follows that link. |
 | A language version is not offered | You have no access to that language's pages | Ask your administrator. |
 | A text in the translation window is greyed out | You may not change that field, or the entry exists only in the main language | Ask your administrator for the field; add the entry to the element in the version. |
 | Image texts are greyed out | You may not edit files in the file manager, or the file lies outside your file mounts | Ask your administrator. |
-| "This element has no counterpart in the main language" | The element of the version is not linked | **Link** it in the view **Languages**, or take it over with **Take over into (main language)**. |
+| "This element has no counterpart in the main language" | The element of the version is not linked | Assign it with **Assign element** in the view **Languages**, or take it over with **Take over into (main language)**. |
 | "The article is missing in (main language)." at an element of the version | Its article belongs to no article of the page in the main language | Create the article on the page of the main language (or link the articles with changelanguage), then take the element over. |
-| "The element it is in is missing in (language)." | The element is inside an element (an accordion, an element group …) that has no counterpart in that language | Take over or link that element first. |
+| "The element it is in is missing in (language)." | The element is inside an element (an accordion, an element group …) that has no counterpart in that language | Take over or assign that element first. |
 | "The post does not exist in (language), or it is not linked …" | The post has no post in that language, or the posts are not linked with changelanguage | Create the post in that language and set its **Master article** (archive and post, see [Several websites and languages](../websites-and-languages.md)). |
 | "You do not have permission to take this element over into (main language)." | The switch **Create, move and delete elements**, or Contao's permission to create the element in the article of the main language, is missing | Ask your administrator; see [Permissions](../permissions.md). |
 | "The archive of this post has no language version in (language) yet …" | The archive of the post has no linked archive in that language | **Link archive** and link the archives (or set **Master archive** in the archive of the version). |

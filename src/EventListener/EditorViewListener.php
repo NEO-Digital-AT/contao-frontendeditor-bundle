@@ -41,7 +41,9 @@ final class EditorViewListener
         // Language versions (Plus) and writing aid (Pro)
         'languages', 'languages_of', 'main_language', 'translate_page', 'summary', 'article_missing', 'post_missing', 'parent_missing', 'apply_all',
         'status_current', 'status_outdated', 'status_missing', 'status_unlinked', 'outdated_short', 'mark_current',
-        'adopt', 'adopt_main', 'adopt_main_denied', 'link_element', 'unlink', 'apply_save', 'discard', 'missing_in', 'no_counterpart', 'proposal_note',
+        'adopt', 'adopt_main', 'unlink', 'apply_save', 'discard', 'missing_in', 'proposal_note',
+        'compare_with', 'status_empty', 'empty_element', 'show_more', 'show_less', 'gallery_images', 'image_missing', 'more_images',
+        'assign', 'assign_title', 'assign_intro', 'assign_none', 'assign_confirm', 'assigned', 'unlinked', 'boot_loading', 'boot_ready',
         'writing_aid', 'writing_aid_of', 'ai', 'writing_aid_note', 'for', 'search_term', 'create_proposals', 'proposal_n',
         'apply', 'requests_left', 'plus', 'plus_intro', 'plus_languages', 'plus_translate', 'plus_outdated', 'enter_license',
         'changelanguage_missing', 'error.translate_not_configured', 'error.ai_not_configured', 'error.ai_limit_reached',
@@ -198,6 +200,8 @@ final class EditorViewListener
             'title' => (string) ($page->pageTitle ?: $page->title),
             'config' => $config,
             'script' => $this->assets->url('editor.js'),
+            'boot_styles' => $this->assets->url('boot.css'),
+            'loading' => $this->translator->trans('editor.boot_loading', [], 'neo_frontend_editor', $locale),
         ]));
 
         $response->headers->set('Content-Type', 'text/html; charset=UTF-8');

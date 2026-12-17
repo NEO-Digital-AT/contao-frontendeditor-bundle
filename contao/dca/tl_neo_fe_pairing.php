@@ -9,7 +9,9 @@ use Contao\DC_Table;
  * elements the editor has paired by their structure once (ElementPairing):
  * articles, elements that contain elements and posts. "ptable" names the
  * kind of container (tl_article, tl_content or the table of the post),
- * main_article and target_article its two records. It does so only once per
+ * main_article and target_article its two records; "tl_page" marks the
+ * pass over two whole pages that pairs elements showing the same image,
+ * gallery, module … (main_article and target_article are the pages). It does so only once per
  * pair, so it never undoes a link someone removed. No back-end view; deleting
  * a row lets the editor pair those containers again.
  *

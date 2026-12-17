@@ -3,7 +3,7 @@ title: Several websites and languages
 summary: How the editor keeps several websites and the language versions of a website apart, and how to set up user groups for them.
 audience: operations
 language: en
-updated: 2026-11-14
+updated: 2026-12-17
 ---
 
 # Several websites and languages
@@ -61,8 +61,9 @@ offers nothing to edit.
   compare and translate the elements of a post.
 - The main language is the language of the root page marked as **Language
   fallback**.
-- Elements of the language versions are linked by the editor itself (view
-  **Languages** → **Link**, **Take over element** or, for an element written in
+- The editor assigns the elements of the language versions itself where it
+  recognises them; you assign the rest in the view **Languages** (**Assign
+  element**, **Take over element** or, for an element written in
   a version first, **Take over into (main language)**). Those links appear in
   the back-end list **Translations**.
 - A new page can get its language versions in the same step: after saving it,

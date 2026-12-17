@@ -154,7 +154,7 @@ final class ElementPairingTest extends TestCase
             }
         }
 
-        $pairs = $this->db->fetchAllNumeric('SELECT main_article, target_article FROM '.ElementPairing::TABLE.' ORDER BY main_article');
+        $pairs = $this->db->fetchAllNumeric('SELECT main_article, target_article FROM '.ElementPairing::TABLE." WHERE ptable = 'tl_article' ORDER BY main_article");
         $this->assertSame([[7, 25], [8, 26]], array_map(static fn (array $pair): array => array_map('intval', $pair), $pairs));
     }
 
@@ -285,6 +285,51 @@ final class ElementPairingTest extends TestCase
         $this->links->refreshOutdated($deDeep[0], $this->sourceHash()->of($this->row($deDeep[0])));
         $this->assertSame('1', $this->links->ofElement($enDeep[0])['outdated'], 'outdated after the change');
         $this->assertSame('', $this->links->ofElement($en[0])['outdated']);
+    }
+
+    /**
+     * An image that stands in another article on each page (the articles are
+     * not paired: their content differs too much) is paired across the page by
+     * its file; an element of another type is not.
+     */
+    public function testTheSameImageIsPairedAcrossThePageWhereItsArticlesAreNotPaired(): void
+    {
+        $this->db->insert('tl_article', ['id' => 8, 'pid' => 2, 'tstamp' => 1, 'sorting' => 256, 'title' => 'Bilder']);
+        $this->db->insert('tl_article', ['id' => 26, 'pid' => 24, 'tstamp' => 1, 'sorting' => 256, 'title' => 'Pictures']);
+        $this->elements(7, 100, ['headline', 'text']);
+        $this->elements(8, 110, ['image', 'image']);
+        $this->elements(25, 200, ['image', 'text', 'text', 'text']);
+        $this->elements(26, 210, ['image', 'text']);
+
+        foreach ([110 => 'house.jpg', 111 => 'garden.jpg', 200 => 'garden.jpg', 210 => 'house.jpg', 211 => 'house.jpg'] as $id => $file) {
+            $this->db->update('tl_content', ['singleSRC' => $file], ['id' => $id]);
+        }
+
+        $this->pairing()->pair(2, 24, 'en', static fn (): bool => true);
+
+        $this->assertSame(110, (int) $this->links->ofElement(210)['main'], 'the house with the house');
+        $this->assertSame(111, (int) $this->links->ofElement(200)['main'], 'the garden with the garden, in another article');
+        $this->assertNull($this->links->ofElement(211), 'a text with the same file is not an image');
+    }
+
+    /**
+     * An element linked by hand to an element in another article keeps it: the
+     * pairing of its own article does not give it a second element in that
+     * language.
+     */
+    public function testAnElementLinkedByHandElsewhereGetsNoSecondElementOfThatLanguage(): void
+    {
+        $this->db->insert('tl_article', ['id' => 26, 'pid' => 24, 'tstamp' => 1, 'sorting' => 256, 'title' => 'Other']);
+        $de = $this->elements(7, 100, ['headline', 'text']);
+        $en = $this->elements(25, 200, ['headline', 'text']);
+        $elsewhere = $this->elements(26, 210, ['headline']);
+        $this->links->link($de[0], $elsewhere[0], 'en', 'own');
+
+        $this->pairing()->pair(2, 24, 'en', static fn (): bool => true);
+
+        $this->assertCount(1, $this->links->ofMains([$de[0]])[$de[0]], 'one English element');
+        $this->assertNull($this->links->ofElement($en[0]));
+        $this->assertSame($de[1], (int) $this->links->ofElement($en[1])['main']);
     }
 
     private function versions(): LanguageVersions

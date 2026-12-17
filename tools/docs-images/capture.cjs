@@ -81,6 +81,45 @@ async function open(browser, opts = {}) {
 const tidy = (frame) => frame.addStyleTag({ content: '.ncc-reopen { display: none !important; }' }).catch(() => {});
 
 const ed = (s, sel) => s.page.locator('nfe-editor ' + sel);
+
+// Opens the view "Languages" and waits for the comparison.
+async function openLanguages(s) {
+  await ed(s, '.nfe-views__item[data-view=languages]').click();
+  await s.page.waitForFunction(() => document.querySelector('nfe-editor')?.shadowRoot?.querySelector('.nfe-cmp [data-row]'));
+  await s.page.waitForTimeout(1200);
+  await rest(s);
+}
+
+// Removes the link of the first headline of the sample page (headline "Our offer"), so both stand on their own;
+// returns the function that links them again as they were.
+function withoutHeadlineLink() {
+  const row = sql("SELECT CONCAT_WS(',', l.id, l.tstamp, l.main, l.element, l.language, l.source_hash, l.synced_at, l.outdated) FROM tl_neo_fe_link l JOIN tl_content c ON c.id = l.element JOIN tl_article a ON a.id = c.pid AND c.ptable = 'tl_article' JOIN tl_page p ON p.id = a.pid WHERE p.alias = 'offer' AND c.type = 'headline' ORDER BY c.sorting LIMIT 1").split(',');
+  if (!row[0]) return () => {};
+  sql('DELETE FROM tl_neo_fe_link WHERE id = ' + Number(row[0]));
+  return () => sql("INSERT INTO tl_neo_fe_link (id, tstamp, main, element, language, source_hash, synced_at, outdated) VALUES (" + row.slice(0, 4).map(Number).join(', ') + ", '" + row[4] + "', '" + row[5] + "', " + Number(row[6]) + ", '" + (row[7] || '') + "')");
+}
+
+// The loading screen of the view, held at the step "loading the page structure" by delaying that answer.
+async function loadingScreen(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, reducedMotion: 'reduce', colorScheme: 'light', locale: lang === 'en' ? 'en-GB' : 'de-AT' });
+  const page = await ctx.newPage();
+  await page.goto(base + '/contao/login');
+  await page.fill('#username', ADMIN.user); await page.fill('#password', ADMIN.password);
+  await page.click('button[type=submit]'); await page.waitForLoadState('networkidle');
+  await ctx.addCookies([{ name: 'contao_frontend_editor', value: '1', url: base }]);
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(/\/frontend-editor\/page\/\d+$/, async (route) => { await held; await route.continue(); });
+  await page.goto(base + '/preview.php/' + pagePath, { waitUntil: 'commit' });
+  await page.waitForFunction(() => Number(document.querySelector('#nfe-boot [role="progressbar"]')?.getAttribute('aria-valuenow')) >= 65, null, { timeout: 30000 });
+  await page.waitForTimeout(400);
+  const file = docs + 'usage/bilder/loading.png';
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  await page.screenshot({ path: file });
+  console.log('  ', file.replace(docs, 'docs/' + lang + '/'), Math.round(fs.statSync(file).size / 1024) + ' KB');
+  release();
+  await ctx.close();
+}
 const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // A visible button by label or text: at the element in the page first, then in the view.
@@ -356,21 +395,20 @@ const shots = {
       if (add) neoAnnotate.frame(add, { number: 4 });`);
     await shot(s, docs + 'usage/bilder/posts.png');
   },
-  // The English text shows as an outdated translation for this image; its link is restored afterwards.
+  // The view "Languages": the open page on the left, the other language on the right. The text of the version shows
+  // as an outdated translation; its link is restored afterwards.
   languages: async (s) => {
     const link = sql("SELECT CONCAT(l.id, ':', l.source_hash, ':', l.outdated) FROM tl_neo_fe_link l JOIN tl_content c ON c.id = l.element JOIN tl_article a ON a.id = c.pid AND c.ptable = 'tl_article' JOIN tl_page p ON p.id = a.pid WHERE p.alias = 'offer' AND c.type = 'text' LIMIT 1").split(':');
     if (link[0]) sql("UPDATE tl_neo_fe_link SET source_hash = '', outdated = '1' WHERE id = " + link[0]);
     try {
-      await ed(s, '.nfe-views__item[data-view=languages]').click(); await s.page.waitForTimeout(1500);
-      await rest(s);
+      await openLanguages(s);
       await mark(s, `
-        neoAnnotate.frame(R.querySelector('.nfe-lang-bar__pair select'), { number: 1 });
-        neoAnnotate.frame(R.querySelector('[data-action="lang-translate-page"]'), { number: 2 });
-        const chip = R.querySelector('.nfe-chip--outdated');
-        if (chip) { neoAnnotate.frame(chip, { padding: 3 }); N(chip, 3, 3); }
-        const card = chip?.closest('.nfe-card');
-        const open = card ? [...card.querySelectorAll('.nfe-card__actions button')].find((b) => b.textContent.trim() === A.open) : null;
-        if (open) neoAnnotate.frame(open, { number: 4 });`, { open: t('tr_window') });
+        neoAnnotate.frame(R.querySelector('.nfe-lang-bar__pair'), { number: 1 });
+        neoAnnotate.frame(R.querySelector('.nfe-cmp__columns'), { number: 2 });
+        const unlink = [...R.querySelectorAll('.nfe-cmp button')].find((b) => b.textContent.trim() === A.unlink);
+        if (unlink) neoAnnotate.frame(unlink, { number: 3 });
+        const state = R.querySelector('.nfe-cmp .nfe-chip--outdated') || R.querySelector('.nfe-cmp .nfe-chip--current');
+        if (state) neoAnnotate.frame(state, { number: 4 });`, { unlink: t('unlink') });
       await shot(s, docs + 'usage/bilder/languages.png');
       // While the whole page is translated: how far it is, the card being translated, the others locked.
       await ed(s, '[data-action="lang-translate-page"]').click();
@@ -387,6 +425,55 @@ const shots = {
       await s.page.waitForFunction(() => !document.querySelector('nfe-editor').shadowRoot.querySelector('.nfe-lang-bar__summary.nfe-loading'), null, { timeout: 120000 }).catch(() => null);
     } finally {
       if (link[0]) sql("UPDATE tl_neo_fe_link SET source_hash = '" + link[1] + "', outdated = '" + (link[2] || '') + "' WHERE id = " + link[0]);
+    }
+  },
+  // Elements without a counterpart: on the right "missing" with "Assign element", on the left an element only the
+  // other language has. The link of the first headline is removed for the images and made again afterwards.
+  'languages-missing': async (s) => {
+    const restore = withoutHeadlineLink();
+    try {
+      await openLanguages(s);
+      const missing = ed(s, '.nfe-cmp .nfe-card--empty').first();
+      await missing.scrollIntoViewIfNeeded();
+      await rest(s);
+      await mark(s, `
+        const card = R.querySelector('.nfe-cmp .nfe-cmp__row > .nfe-card--empty:nth-child(2)');
+        const assign = card && [...card.querySelectorAll('button')].find((b) => b.textContent.trim() === A.assign);
+        if (assign) neoAnnotate.frame(assign, { number: 1 });
+        const adopt = card && [...card.querySelectorAll('button')].find((b) => b.textContent.trim() === A.adopt);
+        if (adopt) neoAnnotate.frame(adopt, { number: 2 });`, { assign: t('assign'), adopt: t('adopt') });
+      await shot(s, docs + 'usage/bilder/languages-missing.png');
+      await ed(s, '.nfe-cmp .nfe-cmp__row > .nfe-card--empty:nth-child(2) button').filter({ hasText: t('assign') }).first().click();
+      await s.page.waitForSelector('nfe-editor .nfe-dialog .nfe-choice');
+      await s.page.waitForTimeout(500);
+      await mark(s, `
+        neoAnnotate.clear();
+        const d = R.querySelector('.nfe-dialog');
+        neoAnnotate.frame(d.querySelector('.nfe-choices'), { number: 1 });
+        const ok = [...d.querySelectorAll('.nfe-dialog__buttons button')].find((b) => b.textContent.trim() === A.ok);
+        if (ok) neoAnnotate.frame(ok, { number: 2 });`, { ok: t('assign_confirm') });
+      await shot(s, docs + 'usage/bilder/languages-assign.png');
+    } finally {
+      restore();
+    }
+  },
+  // An element without content in the version: marked "empty", with "Delete" at hand. Removed afterwards.
+  'languages-empty': async (s) => {
+    const article = sql("SELECT a.id FROM tl_article a JOIN tl_page p ON p.id = a.pid WHERE p.alias = '" + (lang === 'en' ? 'angebot' : 'offer') + "' ORDER BY a.sorting LIMIT 1");
+    const id = sql("INSERT INTO tl_content (pid, ptable, sorting, tstamp, type, headline, text) SELECT " + article + ", 'tl_article', 8, UNIX_TIMESTAMP(), 'text', 'a:2:{s:4:\"unit\";s:2:\"h2\";s:5:\"value\";s:0:\"\";}', '<p>&nbsp;</p>'; SELECT LAST_INSERT_ID()");
+    try {
+      await openLanguages(s);
+      const card = ed(s, '.nfe-cmp .nfe-card[data-element="' + id + '"]');
+      await card.scrollIntoViewIfNeeded();
+      await rest(s);
+      await mark(s, `
+        const card = R.querySelector('.nfe-cmp .nfe-card[data-element="${id}"]');
+        neoAnnotate.frame(card.querySelector('.nfe-chip--empty'), { number: 1 });
+        const remove = [...card.querySelectorAll('button')].find((b) => b.textContent.trim() === A.remove);
+        if (remove) neoAnnotate.frame(remove, { number: 2 });`, { remove: t('delete') });
+      await shot(s, docs + 'usage/bilder/languages-empty.png');
+    } finally {
+      sql('DELETE FROM tl_content WHERE id = ' + Number(id));
     }
   },
   // The translation window of the image on the page, opened as an editor does: right click, "Open translation window".
@@ -625,6 +712,9 @@ function withoutSomeRights(group) {
   }
   const browser = await chromium.launch();
   const group = sql('SELECT `groups` FROM tl_user WHERE username = \'' + EDITOR.user + '\'').match(/"(\d+)"/)?.[1] || sql('SELECT id FROM tl_user_group LIMIT 1');
+  if (!only || only.includes('loading')) {
+    try { await loadingScreen(browser); } catch (e) { console.log('FAILED loading', e.message.split('\n')[0]); }
+  }
   for (const [name, run] of Object.entries(shots)) {
     if (only && !only.includes(name)) continue;
     let opts = {};

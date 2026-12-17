@@ -3,7 +3,7 @@ titel: Erste Schritte
 kurzfassung: Den Editor in Contaos Vorschau öffnen, sich in der Seitenleiste zurechtfinden, beenden.
 zielgruppe: anwender
 sprache: de
-stand: 2026-11-18
+stand: 2026-12-17
 ---
 
 # Erste Schritte
@@ -28,6 +28,14 @@ sie gespeichert sind.
 Der andere Weg: die Vorschau öffnen (**Vorschau** oben im Backend oder das
 Vorschau-Symbol neben einer Seite im Seitenbaum) und in Contaos Vorschauleiste
 auf **Seite bearbeiten** klicken.
+
+Solange der Editor lädt, steht über der Seite **Bitte warten, der Frontend
+Editor wird geladen …** mit einem Ladekreis und einem Balken, der zeigt, wie
+weit er ist: erst die Oberfläche, dann die Seite, dann ihre Struktur. Sobald
+die Seitenleiste die Struktur zeigt, verschwindet die Anzeige. Wie lange das
+dauert, hängt von der Seite und vom Server ab.
+
+![Der Ladebildschirm: Ladekreis, „Bitte warten, der Frontend Editor wird geladen …“ und der Fortschrittsbalken.](bilder/loading.png)
 
 **Ergebnis:** Die Editoransicht öffnet sich. Contaos Vorschauleiste bleibt oben,
 die Seitenleiste steht rechts, und die Seite wird daneben gezeigt, um die Breite
@@ -150,5 +158,6 @@ gespeichert, fragt der Editor vorher nach.
 | --- | --- |
 | Oben im Backend gibt es kein **Frontend Editor** und in der Vorschauleiste kein **Seite bearbeiten** | Ihrer Benutzergruppe fehlt **Frontend-Bearbeitung erlaubt**; beim Administrator nachfragen. |
 | **Seite bearbeiten** ist da, aber die Einträge im Menü eines Elements sind ausgegraut | Sie dürfen dieses Element nicht ändern (Typ oder Rechte); der Eintrag nennt den Grund. Beim Administrator nachfragen. Siehe [Rechte](../permissions.md). |
+| Die Ladeanzeige verschwindet, aber Seite oder Seitenleiste bleiben leer | Die Seite hat nach 30 Sekunden noch nicht geantwortet oder einen Fehler gemeldet; die Anzeige gibt den Blick dann trotzdem frei. Die Seite neu laden; bleibt es so, beim Administrator nachfragen. |
 | Die Seitenleiste ist leer oder zeigt einen Fehler | Die Seite liegt außerhalb Ihrer Seiten (Pagemounts), oder die Verbindung ist abgerissen. Die Seite neu laden. |
 | Auf der normalen Website ist der Editor nicht zu sehen | So vorgesehen: Der Editor erscheint nur in der Vorschau. |

@@ -100,7 +100,17 @@ final class ArticleMatching
      */
     public static function key(array $element): string|null
     {
-        foreach (['singleSRC' => 'file', 'multiSRC' => 'files', 'module' => 'module', 'form' => 'form', 'cteAlias' => 'element', 'articleAlias' => 'article', 'youtube' => 'youtube', 'vimeo' => 'vimeo', 'playerSRC' => 'player'] as $field => $prefix) {
+        $fields = ['singleSRC' => 'file', 'multiSRC' => 'files', 'module' => 'module', 'form' => 'form', 'cteAlias' => 'element', 'articleAlias' => 'article', 'youtube' => 'youtube', 'vimeo' => 'vimeo', 'playerSRC' => 'player'];
+
+        // The pictures an element shows (ElementPreview::field()): a gallery by its images, not by an image left over
+        // from an earlier type, a text without "Add an image" not by an image at all.
+        if ('multiSRC' === ElementPreview::field($element)) {
+            unset($fields['singleSRC']);
+        } elseif (null === ElementPreview::field($element)) {
+            unset($fields['singleSRC'], $fields['multiSRC']);
+        }
+
+        foreach ($fields as $field => $prefix) {
             $value = $element[$field] ?? null;
 
             if (null === $value || '' === $value || '0' === $value || 0 === $value) {

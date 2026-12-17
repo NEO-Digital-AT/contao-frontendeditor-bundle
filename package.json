@@ -3,7 +3,7 @@
     "private": true,
     "description": "Builds the minified editor script and stylesheet (public/) from assets/.",
     "scripts": {
-        "build": "esbuild assets/editor.js --bundle --minify --target=es2020 --outfile=public/editor.js && esbuild assets/editor.css --minify --outfile=public/editor.css"
+        "build": "esbuild assets/editor.js --bundle --minify --target=es2020 --outfile=public/editor.js && esbuild assets/editor.css --minify --outfile=public/editor.css && esbuild assets/boot.css --minify --outfile=public/boot.css"
     },
     "devDependencies": {
         "esbuild": "0.24.2"

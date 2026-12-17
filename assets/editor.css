@@ -1302,6 +1302,11 @@
     border-radius: var(--nfe-radius);
 }
 
+/* Several marks in the head of a card stand together at its end. */
+.nfe-chip ~ .nfe-chip {
+    margin-left: 0;
+}
+
 .nfe-chip--outdated {
     font-weight: 600;
     color: var(--nfe-error);
@@ -1311,6 +1316,204 @@
 .nfe-chip--missing,
 .nfe-chip--unlinked {
     border-style: dashed;
+}
+
+.nfe-card__lang {
+    display: none;
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.nfe-chip--empty {
+    font-weight: 600;
+    border-style: dashed;
+}
+
+/* The two column heads of the comparison: open page left, compared language right. */
+.nfe-cmp__columns {
+    position: sticky;
+    /* Over the padding of the scrolling body (.nfe-panel__body), so nothing shows above it. */
+    top: -8px;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    margin: -8px -8px 0;
+    padding: 8px;
+    font-weight: 600;
+    background: var(--nfe-surface);
+    border-bottom: 1px solid var(--nfe-border);
+}
+
+/* What an element shows, in a box of fixed height; what does not fit fades out. */
+.nfe-card__body {
+    position: relative;
+    max-height: 168px;
+    overflow: hidden;
+}
+
+.nfe-card__body--open {
+    max-height: none;
+}
+
+.nfe-card__body--clipped::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 48px;
+    background: linear-gradient(to bottom, transparent, var(--nfe-surface));
+    pointer-events: none;
+}
+
+.nfe-card__more {
+    display: inline-block;
+    margin: 4px 0 0;
+    padding: 0;
+    font: inherit;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--nfe-accent);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.nfe-card__more:hover {
+    text-decoration: underline;
+}
+
+.nfe-card__more[hidden] {
+    display: none;
+}
+
+.nfe-card--blank {
+    border-style: dashed;
+    border-color: var(--nfe-error);
+}
+
+.nfe-card__empty {
+    font-style: italic;
+    color: var(--nfe-muted);
+}
+
+.nfe-card .nfe-card__note {
+    margin: 6px 0;
+    font-size: .8125rem;
+    color: var(--nfe-muted);
+}
+
+/* Pictures of an image or gallery element. */
+.nfe-preview {
+    margin: 6px 0;
+}
+
+.nfe-preview img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--nfe-radius);
+}
+
+.nfe-preview--gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 4px;
+}
+
+.nfe-preview--gallery img,
+.nfe-preview--gallery .nfe-preview__missing,
+.nfe-preview--gallery .nfe-preview__more {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.nfe-preview__missing,
+.nfe-preview__more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 4px;
+    overflow: hidden;
+    font-size: .75rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+    border: 1px dashed var(--nfe-border);
+    border-radius: var(--nfe-radius);
+}
+
+.nfe-preview__more {
+    font-weight: 600;
+    border-style: solid;
+}
+
+/* Choosing the element to assign: one card per element that fits. */
+.nfe-choices {
+    display: grid;
+    gap: 8px;
+    max-height: min(60vh, 520px);
+    margin: 12px 0 0;
+    overflow: auto;
+}
+
+.nfe-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--nfe-border);
+    border-radius: var(--nfe-radius);
+    cursor: pointer;
+}
+
+.nfe-choice:hover {
+    background: var(--nfe-hover);
+}
+
+.nfe-choice:has(input:checked) {
+    background: var(--nfe-selected);
+    border-color: var(--nfe-selected-border);
+}
+
+.nfe-choice:has(input:focus-visible) {
+    outline: 2px solid var(--nfe-accent);
+    outline-offset: 2px;
+}
+
+.nfe-choice input {
+    flex: none;
+    margin-top: 3px;
+}
+
+.nfe-choice__card {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.nfe-choice__card .nfe-card__head {
+    flex-wrap: wrap;
+}
+
+.nfe-choice__where {
+    font-size: .8125rem;
+    color: var(--nfe-muted);
+}
+
+.nfe-choice__summary {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nfe-choice .nfe-preview--image img {
+    max-height: 120px;
+    width: auto;
 }
 
 .nfe-proposal-note {
@@ -2011,6 +2214,14 @@
     .nfe-cmp__row {
         padding-bottom: 12px;
         border-bottom: 1px solid var(--nfe-border);
+    }
+
+    .nfe-cmp__columns {
+        display: none;
+    }
+
+    .nfe-card__lang {
+        display: inline;
     }
 
     .nfe-lang-bar__summary {

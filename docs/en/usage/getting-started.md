@@ -3,7 +3,7 @@ title: Getting started
 summary: Opening the editor in Contao's preview, finding your way in the sidebar, finishing.
 audience: users
 language: en
-updated: 2026-11-18
+updated: 2026-12-17
 ---
 
 # Getting started
@@ -27,6 +27,14 @@ never changed while you work; changes appear there once you save them.
 The other way: open the preview (**Preview** at the top of the back end, or the
 preview icon next to a page in the page tree) and click **Edit page** in
 Contao's preview bar.
+
+While the editor loads, **Please wait, the Frontend Editor is loading …**
+stands over the page with a spinning circle and a bar that shows how far it
+is: first the interface, then the page, then its structure. As soon as the
+sidebar shows the structure, the screen disappears. How long that takes
+depends on the page and the server.
+
+![The loading screen: spinning circle, "Please wait, the Frontend Editor is loading …" and the progress bar.](bilder/loading.png)
 
 **Result:** the editor view opens. Contao's preview bar stays at the top, the
 sidebar is on the right, and the page is shown next to it, narrower by the width
@@ -141,5 +149,6 @@ head of the sidebar. If something is not saved yet, the editor asks first.
 | --- | --- |
 | There is no **Frontend Editor** at the top of the back end and no **Edit page** in the preview bar | Your user group lacks **Front end editing allowed**; ask your administrator. |
 | **Edit page** is there, but the entries in an element's menu are greyed out | You may not change this element (type or permissions); the entry names the reason. Ask your administrator. See [Permissions](../permissions.md). |
+| The loading screen disappears, but the page or the sidebar stays empty | The page had not answered after 30 seconds, or it reported an error; the screen then gets out of the way anyway. Reload the page; if it stays that way, ask your administrator. |
 | The sidebar is empty or shows an error | The page is outside your pages (pagemounts), or the connection was lost. Reload the page. |
 | You cannot see the editor on the normal website | Intended: the editor only appears in the preview. |

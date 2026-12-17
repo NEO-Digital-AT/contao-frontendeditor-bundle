@@ -6,9 +6,20 @@ All notable changes to this extension are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- A loading screen while the editor starts: a spinning circle, **Please wait, the Frontend Editor is loading …** and a progress bar that moves on as the interface, the page and its structure arrive. It disappears with the structure, or after 30 seconds at the latest; screen readers hear when the editor is ready. Its stylesheet `public/boot.css` loads only in the editor view.
+- **Plus, languages:** empty elements (no text, no picture, no other content, no elements in them) are marked **empty** in the view **Languages** and can be deleted right on their card.
+- **Plus, languages:** cards of images and galleries show the pictures (thumbnails made by Contao), modules and forms their name. Every card has a fixed height, fades out what does not fit and opens with **Show more**.
+
+### Changed
+- **Plus, languages:** the view **Languages** shows the page that is open on the left, in its order, whatever its language, and the language chosen under **Compare with** on the right. Next to each element stands the element assigned to it, or **Missing in (language).** with **Assign element**. Nothing on the page is moved.
+- **Plus, languages:** **Assign element** offers only elements of the same type that are not assigned to any element of the page yet, with type, article, text and picture; where there is none, the card says so. **Remove link** is right on the card of the other language. Links are mutual, and a third language is connected through the element of the main language. The server refuses a link between different types, to an element that is already assigned, or between two versions neither of which is assigned in the main language (`409`, `NFE409-type`, `NFE409-linked`, `NFE409-unrelated`).
+- **Plus, languages:** after the pairing per article, elements left over are assigned across the whole page when both pages have exactly one element of that type showing the same image, gallery, module, form, included element or video, so an element moved into another article in a version is still found. Once per pair of pages, like the articles.
+
 ### Fixed
 - **Plus, languages:** articles that are not linked with changelanguage are paired by what they contain (types of their elements in order; the same image, gallery, module or form; the same title), no longer by their position. An article only one language has, or another order of the articles, no longer shifts every article after it. A pair found by content stays, also when a later change of the content would make other articles look more alike. Links made between articles that were paired by position before and that their content contradicts are removed once, as far as the user may change those elements, and the articles are paired afresh. Update the database: `tl_neo_fe_pairing` has a new column `matched`.
-- **Plus, languages:** **Link** offers the elements of the same type first (a headline for a headline), the others only when there is none.
+- **Plus, languages:** a gallery with a leftover single image (`singleSRC`) is shown and paired by its gallery images, a text without **Add an image** no longer by an image it still holds.
+- **Plus, languages:** module and form elements are summed up by the name of their module or form.
 
 ## [1.0.2] - 2026-11-23
 

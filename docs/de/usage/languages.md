@@ -3,7 +3,7 @@ titel: Sprachen
 kurzfassung: Die Sprachversionen einer Seite nebeneinander bearbeiten und gleich halten, maschinelle Übersetzungsvorschläge (Azure Translator, DeepL oder ein KI-Modell), veraltete Übersetzungen.
 zielgruppe: anwender
 sprache: de
-stand: 2026-11-23
+stand: 2026-12-17
 ---
 
 # Sprachen
@@ -22,38 +22,112 @@ Ein Übersetzungssymbol heißt: In jeder Sprache gibt es eine aktuelle Fassung
 Kontextmenü öffnet das Übersetzungsfenster.
 
 1. Im Kopf der Seitenleiste auf **Sprachen** klicken.
-2. Die Sprachversion wählen. Die Seitenleiste wird breiter und zeigt die Seite in
-   der Hauptsprache neben der Sprachversion, Element für Element.
+2. Bei **Vergleichen mit** die andere Sprache wählen. Die Seitenleiste wird
+   breiter und zeigt zwei Spalten: links die Seite, die gerade offen ist,
+   rechts dieselbe Seite in der gewählten Sprache.
 
-![Die Ansicht „Sprachen“: links die Hauptsprache, rechts die Sprachversion, jedes Paar mit seinem Stand. 1: die gezeigte Sprachversion. 2: „Ganze Seite übersetzen“. 3: der Stand eines Paars, hier „Übersetzung veraltet“. 4: „Übersetzungsfenster öffnen“ dieses Elements.](bilder/languages.png)
+Links steht immer die offene Seite in ihrer Reihenfolge, Artikel für Artikel,
+gleich ob sie die Hauptsprache oder eine Sprachversion ist. Rechts steht neben
+jedem Element das Element der anderen Sprache, das ihm zugeordnet ist, oder
+**Fehlt in (Sprache).** Die Ansicht verschiebt nichts auf der Seite: Wo ein
+Element steht, bestimmen Sie weiterhin in der Struktur.
+
+![Die Ansicht „Sprachen“: links die offene Seite, rechts die gewählte Sprache, jedes Paar mit seinem Stand. 1: Vergleichen mit, 2: Spaltenköpfe, 3: Verknüpfung lösen, 4: Stand.](bilder/languages.png)
+
+1. **Vergleichen mit** wählt die Sprache der rechten Spalte. Hat die Seite mehr
+   als eine Sprachversion, wählen Sie hier die nächste; jede funktioniert
+   gleich.
+2. Die **Spaltenköpfe** nennen beide Sprachen und bleiben beim Rollen stehen.
+   Auf einem schmalen Bildschirm stehen die Karten untereinander, jede mit dem
+   Kürzel ihrer Sprache.
+3. **Verknüpfung lösen** an der rechten Karte trennt ein Paar (siehe
+   [Elemente zuordnen](#elemente-zuordnen)).
+4. Der **Stand** des Paares.
 
 Jedes Paar hat einen Stand:
 
 - **aktuell**: Die Übersetzung passt zur Hauptsprache, wie sie jetzt ist,
 - **Übersetzung veraltet**: Das Element in der Hauptsprache wurde nach der
   Übersetzung geändert,
-- **fehlt**: Das Element gibt es nur in der Hauptsprache,
-- **nicht verknüpft**: Das Element gibt es nur in der Sprachversion, oder die
-  Elemente sind noch nicht verbunden.
+- **fehlt**: Dem Element ist in der anderen Sprache keines zugeordnet,
+- **nicht verknüpft**: Das Element der rechten Spalte ist keinem Element der
+  offenen Seite zugeordnet. Es steht am Ende seines Artikels; ein Artikel, den
+  nur die andere Sprache hat, folgt nach allen anderen.
 
-Jedes Element der Sprachversion zeigt, was es sagt und wie viele seiner Texte
-noch nicht übersetzt sind. **Übersetzungsfenster öffnen** öffnet das Fenster
-des Elements (unten).
+Jede Karte nennt den Typ des Elements und zeigt, was es zeigt: den Text, bei
+einem Bild das Bild, bei einer Galerie ihre Bilder, bei einem Modul oder
+Formular dessen Namen. Eine Karte hat eine feste Höhe; was nicht hineinpasst,
+wird sanft ausgeblendet. **Mehr anzeigen** klappt die Karte auf, **Weniger
+anzeigen** wieder zu. Fehlt eine Bilddatei auf dem Server, steht statt des
+Bildes ihr Dateiname. Die Karte der Sprachversion nennt außerdem, wie viele
+ihrer Texte noch nicht übersetzt sind. **Übersetzungsfenster öffnen** öffnet
+das Fenster des Elements (unten).
 
 Elemente in einem anderen Element (zum Beispiel die Abschnitte eines Akkordeons
 oder die Elemente einer Elementgruppe) folgen diesem Element, je Ebene einen
 Schritt eingerückt, und werden genauso verglichen: mit den Elementen in seinem
-Gegenstück in der Sprachversion. Auf der Seite eines Beitrags (einer Nachricht,
-eines Events und gleich gebauter Beiträge anderer Erweiterungen) folgen die
-Elemente des Beitrags nach den Artikeln als eigene Gruppe, neben den Elementen
-seines Beitrags in der Sprachversion (siehe „Beiträge“ unten).
+Gegenstück in der anderen Sprache. Auf der Seite eines Beitrags (einer
+Nachricht, eines Events und gleich gebauter Beiträge anderer Erweiterungen)
+folgen die Elemente des Beitrags nach den Artikeln als eigene Gruppe, neben den
+Elementen seines Beitrags in der anderen Sprache (siehe „Beiträge“ unten).
 
-Die Ansicht vergleicht immer die Hauptsprache mit einer Sprachversion, und
+Der Stand (*aktuell*, *veraltet*) bemisst sich immer an der Hauptsprache, und
 **Ganze Seite übersetzen** füllt immer eine Sprachversion aus der Hauptsprache:
-Der Stand (*aktuell*, *veraltet*) bemisst sich an der Hauptsprache, und eine
-ganze Seite aus einer Sprachversion würde die Texte der Hauptsprache
+Eine ganze Seite aus einer Sprachversion würde die Texte der Hauptsprache
 überschreiben. Für die umgekehrte Richtung oder zwischen zwei Sprachversionen
 öffnen Sie das Übersetzungsfenster des Elements und wählen dort die Sprachen.
+
+### Leere Elemente
+
+Ein Element, das nichts anzeigt (etwa ein Text ohne Inhalt oder eine Galerie
+ohne Bilder), ist mit **leer** markiert und rot gestrichelt umrandet. Meist ist
+es ein Überbleibsel; **Löschen** steht deshalb gleich an seiner Karte, bei
+anderen Elementen im Menü **…**. Gelöscht wird nach einer Rückfrage und nur,
+wo Ihre Rechte es erlauben.
+
+![Ein leeres Element in der Ansicht „Sprachen“. 1: leer, 2: Löschen.](bilder/languages-empty.png)
+
+## Elemente zuordnen
+
+Ein Element der offenen Seite und eines der anderen Sprache gehören zusammen,
+wenn sie einander zugeordnet sind. Erst dann zeigt die Ansicht ihren Stand, und
+erst dann kann der Editor das eine aus dem anderen übersetzen. Das meiste
+ordnet der Editor selbst zu (siehe [Automatisch zugeordnet](#automatisch-zugeordnet));
+jede Zuordnung lässt sich lösen und neu setzen.
+
+![Ein Element, das in der anderen Sprache fehlt. 1: Element zuordnen, 2: Element übernehmen.](bilder/languages-missing.png)
+
+1. **Element zuordnen** steht an jeder Karte **Fehlt in (Sprache).** und an
+   jedem Element der rechten Spalte, das **nicht verknüpft** ist. Es öffnet die
+   Auswahl.
+2. **Element übernehmen** kopiert das Element stattdessen in die andere Sprache
+   (siehe [Übernehmen](#übernehmen)).
+
+![Die Auswahl „Element in (Sprache) zuordnen“. 1: nur Elemente vom gleichen Typ, die noch frei sind, 2: Zuordnen.](bilder/languages-assign.png)
+
+1. Zur Wahl stehen nur Elemente **vom gleichen Typ**, die auf dieser Seite noch
+   keinem Element zugeordnet sind, jedes mit seinem Artikel, seinem Text und
+   seinem Bild. Eine Überschrift lässt sich also nie einer Galerie zuordnen.
+   Gibt es kein solches Element, fehlt der Knopf; an der Karte **Fehlt in
+   (Sprache).** steht dann, dass es dort kein freies Element dieses Typs gibt.
+2. **Zuordnen** verbindet die beiden. Das Paar steht danach nebeneinander, das
+   Element rechts bleibt aber auf der Seite, wo es war.
+
+**Verknüpfung lösen** an der rechten Karte trennt ein Paar. Beide Elemente
+stehen danach allein da und lassen sich neu zuordnen; eine gelöste Zuordnung
+setzt der Editor nicht von selbst wieder.
+
+Eine Zuordnung gilt in beide Richtungen: Öffnen Sie die Seite der anderen
+Sprache, steht dasselbe Paar dort, nur mit vertauschten Spalten. Jede
+Sprachversion wird dabei über das Element der Hauptsprache verbunden. Ist ein
+Element der englischen Seite einem deutschen (Hauptsprache) zugeordnet und
+dasselbe deutsche einem französischen, kennt der Editor auch das Paar Englisch
+und Französisch, ohne dass Sie es dort noch einmal zuordnen.
+
+Lehnt der Editor eine Zuordnung ab, sagt er, warum (siehe
+[Häufige Probleme](#häufige-probleme)): Die Elemente haben verschiedene Typen,
+eines ist schon einem anderen zugeordnet, oder zwischen zwei Sprachversionen
+ist keines der beiden einem Element der Hauptsprache zugeordnet.
 
 ## Ein Element übersetzen
 
@@ -225,8 +299,8 @@ Schalter **Übersetzung anfordern (Plus)** und einem eingerichteten
 lässt es sich später in der Ansicht **Sprachen**. Er fragt nur, wo das Element
 dort ein verknüpftes Gegenstück hat, bei einem neuen Element, wo die Seite
 weitere Sprachen hat. Sprachversionen von vor dem Editor
-ordnet er vorher zu (siehe Ende von *Übernehmen und verknüpfen*); die Frage
-kommt also auch bei Elementen, deren Reiter noch **nicht verknüpft** zeigt.
+ordnet er vorher zu (siehe [Automatisch zugeordnet](#automatisch-zugeordnet)); die
+Frage kommt also auch bei Elementen, deren Reiter noch **nicht verknüpft** zeigt.
 
 - **Neues Element** (eingefügt oder dupliziert): Wenn sein Formular gespeichert
   und geschlossen ist, wählen Sie je Sprache:
@@ -278,20 +352,20 @@ Wiederherstellen-Liste.
 
 ![Löschen auf der Seite der Hauptsprache: Deutsch angehakt, Französisch nicht; der Hinweis sagt, dass das französische Element stehen bleibt und nicht mehr verknüpft ist.](bilder/sync-delete.png)
 
-## Übernehmen und verknüpfen
+## Übernehmen
 
-- **Element übernehmen**: Ein Element, das in der Sprachversion fehlt, wird
-  dorthin kopiert und verknüpft, gleich mit einem Übersetzungsvorschlag. Es
+- **Element übernehmen**: Ein Element, das in der anderen Sprache fehlt, wird
+  dorthin kopiert und zugeordnet, gleich mit einem Übersetzungsvorschlag. Es
   kommt in den passenden Behälter der Sprachversion: den Artikel, das Element,
   in dem es steht (zum Beispiel das Akkordeon), oder den Beitrag. Ein Element,
-  das Elemente enthält, nimmt sie mit; jedes davon wird verknüpft und ist noch
+  das Elemente enthält, nimmt sie mit; jedes davon wird zugeordnet und ist noch
   zu übersetzen. Fehlt der Behälter selbst in der Sprachversion, sagt das
   Element das: Übernehmen Sie zuerst den Behälter.
 - **In (Hauptsprache) übernehmen**: der umgekehrte Weg, für ein Element, das es
   nur in der Sprachversion gibt, etwa weil es dort zuerst geschrieben wurde. Es
   wird in die Seite der Hauptsprache kopiert, an die passende Stelle des
   Artikels, der zu seinem Artikel gehört (nach dem Gegenstück des nächsten
-  Elements davor, sonst ganz oben), und verknüpft; das Element der
+  Elements davor, sonst ganz oben), und zugeordnet; das Element der
   Sprachversion gilt als **aktuell**. Das Übersetzungsfenster öffnet sich
   gleich, von der Sprachversion in die Hauptsprache (zum Beispiel „Englisch →
   Deutsch (Hauptsprache)“), mit Vorschlägen, wo ein Übersetzungsdienst
@@ -300,12 +374,15 @@ Wiederherstellen-Liste.
   die Kopie in der Hauptsprache die Texte der Sprachversion. Elemente in einem
   anderen Element und Elemente von Beiträgen kommen in das passende Element
   oder den passenden Beitrag der Hauptsprache, und die Elemente im übernommenen
-  Element kommen mit, jedes verknüpft und aktuell. Wo die Übernahme nicht geht,
+  Element kommen mit, jedes zugeordnet und aktuell. Wo die Übernahme nicht geht,
   sagt das Element stattdessen, warum: Der Artikel, das Element, in dem es
   steht, oder der Beitrag fehlt in der Hauptsprache, oder Ihnen fehlt die
   Berechtigung (siehe [Rechte](../permissions.md)).
-- **Verknüpfen**: verbindet zwei vorhandene Elemente; **…** › **Verknüpfung
-  lösen** trennt sie.
+
+Ein vorhandenes Element verbindet **Element zuordnen** (oben), ohne etwas zu
+kopieren.
+
+## Automatisch zugeordnet
 
 Welcher Artikel zu welchem gehört: Ein mit changelanguage verknüpfter Artikel
 gehört zu seinem Artikel in der Hauptsprache. Die übrigen ordnet der Editor
@@ -318,16 +395,27 @@ oder einer leer ist (eine neue Sprachversion); ein Artikel ohne Gegenstück
 steht allein am Ende. Einmal so zugeordnete Artikel bleiben zugeordnet, auch
 wenn sich ihr Inhalt später ändert.
 
-Sprachversionen von vor dem Editor: Beim ersten Vergleich einer Seite verknüpft
-der Editor die Elemente jedes Artikels, die noch zu keinem gehören, wo sie in
-derselben Reihenfolge mit demselben Typ stehen (ein Element, das nur eine Seite
-hat, verschiebt den Rest nicht). Die Elemente in zwei verknüpften Elementen
-(etwa einem Akkordeon und seinem Gegenstück) und die Elemente eines Beitrags und
-seines Beitrags in der Sprachversion verknüpft er genauso, Ebene für Ebene. Eine
-solche Verknüpfung gilt als aktuell; eine spätere Änderung in der Hauptsprache
-macht sie veraltet. Das geschieht einmal je Artikel, Element oder Beitrag: Eine
-Verknüpfung, die Sie lösen, entsteht nicht neu, und später hinzugekommene
-Elemente werden übernommen oder von Hand verknüpft.
+Sprachversionen, die es schon vor dem Editor gab: Beim ersten Vergleich einer
+Seite ordnet der Editor die Elemente zu, die noch zu keinem gehören, in drei
+Schritten, jeder nur zwischen Elementen vom gleichen Typ:
+
+1. Je Artikelpaar die Elemente, die in derselben Reihenfolge mit demselben Typ
+   stehen. Ein Element, das nur eine Seite hat, verschiebt den Rest nicht.
+2. Genauso die Elemente in zwei zugeordneten Elementen (etwa einem Akkordeon
+   und seinem Gegenstück) und die Elemente eines Beitrags und seines Beitrags
+   in der Sprachversion, Ebene für Ebene.
+3. Was danach übrig ist, über die ganze Seite: zwei Elemente, die dasselbe
+   zeigen (dasselbe Bild, dieselbe Galerie, dasselbe Modul oder Formular,
+   dasselbe eingefügte Element oder Video), wenn es auf jeder der beiden Seiten
+   genau ein solches Element gibt. So findet der Editor ein Element auch, wenn
+   es in der Sprachversion in einem anderen Artikel steht.
+
+Eine so entstandene Zuordnung gilt als aktuell; eine spätere Änderung in der
+Hauptsprache macht sie veraltet. Jeder Schritt geschieht einmal je Artikel,
+Element, Beitrag und Seite: Eine Zuordnung, die Sie lösen, entsteht nicht neu,
+und später hinzugekommene Elemente werden übernommen oder von Hand zugeordnet.
+Stimmt eine automatische Zuordnung nicht, lösen Sie sie und ordnen das richtige
+Element zu.
 
 ## Beiträge
 
@@ -415,14 +503,19 @@ sich übersetzt wird, das Icon **Übersetzen**.
 | Kein Knopf **Sprachen** | Die Seite hat keine verknüpften Sprachversionen, oder Ihnen fehlt der Schalter | Die Seiten verknüpfen (Administrator); siehe [Rechte](../permissions.md). |
 | „Für Übersetzungen fehlt ein Übersetzungsdienst …“ | Kein Übersetzungsdienst eingerichtet oder gewählt | Administrator: unter *Zugänge und Lizenzen* einen einrichten und in den Einstellungen des Editors wählen. |
 | „… hat die Übersetzung abgelehnt“ (mit dem Namen des Dienstes) | Schlüssel, Region oder Modell falsch, oder die Zeichen des Tarifs sind aufgebraucht | Administrator: **Verbindung prüfen** im Abschnitt des Dienstes. |
-| Alle Elemente der Version stehen als **fehlt** da, obwohl es sie gibt | Die Elemente stehen in anderer Reihenfolge oder haben andere Typen und wurden deshalb nicht von selbst verknüpft | Mit **Verknüpfen** verbinden; ein Element der Version ohne Gegenstück steht am Ende seines Artikels. |
+| Elemente stehen als **fehlt** da, obwohl es sie in der anderen Sprache gibt | Die Elemente stehen in anderer Reihenfolge, haben andere Typen oder zeigen nicht dasselbe und wurden deshalb nicht von selbst zugeordnet | Mit **Element zuordnen** zuordnen; ein Element der anderen Sprache ohne Gegenstück steht am Ende seines Artikels. |
+| Zwei Elemente stehen als Paar nebeneinander, die nicht zusammengehören | Der Editor hat sie nach Reihenfolge und Typ zugeordnet | An der rechten Karte **Verknüpfung lösen**, dann das richtige Element mit **Element zuordnen** wählen. |
+| **Element zuordnen** fehlt an einer Karte | In der anderen Sprache gibt es auf dieser Seite kein freies Element vom gleichen Typ, oder Sie dürfen das Element der Sprachversion nicht ändern | Eine falsche Zuordnung lösen oder das Element übernehmen; sonst beim Administrator nachfragen. |
+| „Nur Elemente vom gleichen Typ lassen sich zuordnen.“ | Die beiden Elemente haben verschiedene Typen | Ein Element vom gleichen Typ wählen oder das Element übernehmen. |
+| „Eines der Elemente ist schon einem anderen Element zugeordnet …“ | Das Element gehört schon zu einem anderen Paar | Diese Verknüpfung zuerst lösen, dann neu zuordnen. |
+| „Keines der beiden Elemente ist einem Element der Hauptsprache zugeordnet …“ | Zwei Sprachversionen verbindet der Editor über das Element der Hauptsprache | Eines der beiden zuerst auf der Seite der Hauptsprache zuordnen oder übernehmen. |
 | Zwei Artikel stehen nebeneinander, die nicht zusammengehören | Sie enthalten zu wenig, um sie zu unterscheiden (etwa nur je einen Text) | Die Artikel im Backend mit changelanguage verknüpfen; der Editor folgt dann dieser Verknüpfung. |
 | Eine Sprachversion wird nicht angeboten | Sie haben keinen Zugriff auf die Seiten dieser Sprache | Beim Administrator nachfragen. |
 | Ein Text im Übersetzungsfenster ist grau | Sie dürfen das Feld nicht ändern, oder den Eintrag gibt es nur in der Hauptsprache | Beim Administrator nach dem Feld fragen; den Eintrag in der Sprachversion im Element anlegen. |
 | Bildtexte sind grau | Sie dürfen in der Dateiverwaltung keine Dateien bearbeiten, oder die Datei liegt außerhalb Ihrer Dateifreigaben | Beim Administrator nachfragen. |
-| „Zu diesem Element gibt es kein Gegenstück in der Hauptsprache“ | Das Element der Sprachversion ist nicht verknüpft | In der Ansicht **Sprachen** **verknüpfen** oder mit **In (Hauptsprache) übernehmen** übernehmen. |
+| „Zu diesem Element gibt es kein Gegenstück in der Hauptsprache“ | Das Element der Sprachversion ist nicht verknüpft | In der Ansicht **Sprachen** mit **Element zuordnen** zuordnen oder mit **In (Hauptsprache) übernehmen** übernehmen. |
 | „Der Artikel fehlt in (Hauptsprache).“ an einem Element der Sprachversion | Sein Artikel gehört zu keinem Artikel der Seite in der Hauptsprache | Den Artikel auf der Seite der Hauptsprache anlegen (oder die Artikel mit changelanguage verknüpfen), dann das Element übernehmen. |
-| „Das Element, in dem es steht, fehlt in (Sprache).“ | Das Element steht in einem Element (einem Akkordeon, einer Elementgruppe …), das in dieser Sprache kein Gegenstück hat | Zuerst dieses Element übernehmen oder verknüpfen. |
+| „Das Element, in dem es steht, fehlt in (Sprache).“ | Das Element steht in einem Element (einem Akkordeon, einer Elementgruppe …), das in dieser Sprache kein Gegenstück hat | Zuerst dieses Element übernehmen oder zuordnen. |
 | „Den Beitrag gibt es in (Sprache) nicht, oder er ist nicht …“ | Der Beitrag hat in dieser Sprache keinen Beitrag, oder die Beiträge sind nicht mit changelanguage verknüpft | Den Beitrag in dieser Sprache anlegen und seinen **Hauptbeitrag** setzen (Archiv und Beitrag, siehe [Mehrere Websites und Sprachen](../websites-and-languages.md)). |
 | „Ihnen fehlt die Berechtigung, dieses Element in (Hauptsprache) zu übernehmen.“ | Der Schalter **Elemente anlegen, verschieben und löschen** fehlt, oder Contaos Recht, das Element im Artikel der Hauptsprache anzulegen | Beim Administrator nachfragen; siehe [Rechte](../permissions.md). |
 | „Das Archiv dieses Beitrags hat noch keine Sprachversion in (Sprache) …“ | Das Archiv des Beitrags hat in dieser Sprache kein verknüpftes Archiv | **Archiv verknüpfen** und die Archive verknüpfen (oder im Archiv der Fassung das **Hauptarchiv** setzen). |
