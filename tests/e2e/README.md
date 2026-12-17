@@ -24,6 +24,10 @@ of its other language versions, and clicks through what an editor does there:
   own, also after the view is loaded again), **Assign element** (offers
   exactly the free elements of the same type), choose the element, **Assign**
   (the pair stands side by side again);
+- an assignment across articles: an element of a later article linked to an
+  element of the same type in an earlier article of the other language stands
+  next to it after loading again (needs a page with two articles; links put
+  back afterwards);
 - included elements (shown by an element of an article through
   `{{insert_content::…}}`, stored on another page): listed in the structure
   after the element that includes them, selectable on the page, duplicating

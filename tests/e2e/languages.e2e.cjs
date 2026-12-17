@@ -392,6 +392,8 @@ async function checkComparison(page, config, own, target, texts) {
     check(label + ': restored link ' + pair.left + '/' + pair.right, result.status === 200, result);
   }
 
+  await checkAcrossArticles(page, label, own, target);
+
   // The empty element of the installation (NFE_EMPTY_ELEMENT): deleted in the view.
   if (EMPTY && rows.some((row) => row.left?.id === EMPTY || row.right?.id === EMPTY)) {
     const card = ed(page, '.nfe-cmp .nfe-card[data-element="' + EMPTY + '"]').first();
@@ -402,6 +404,69 @@ async function checkComparison(page, config, own, target, texts) {
     await page.waitForFunction((id) => !document.querySelector('nfe-editor').shadowRoot.querySelector('.nfe-cmp .nfe-card[data-element="' + id + '"]'), EMPTY, { timeout: 30000 })
       .then(() => check(label + ': empty element ' + EMPTY + ' deleted in the view', true))
       .catch(() => check(label + ': empty element ' + EMPTY + ' deleted in the view', false));
+  }
+}
+
+// An assignment across articles: an element of a later article of the open page, linked to an element of the same type
+// in an earlier article of the other language, stands next to it after loading again (and that element is not listed
+// as unlinked in its own article first). The links of both are put back afterwards.
+async function checkAcrossArticles(page, label, own, target) {
+  const load = async () => (await call(page, '/languages/' + own.id + '/' + target.id)).data;
+  const data = await load();
+  const groups = data.groups.filter((group) => group.kind === 'article');
+  const own_ = (row, side) => row[side] && !row.included && row.depth === 0;
+  let pick = null;
+
+  for (let j = 0; j < groups.length && !pick; j++) {
+    for (const early of groups[j].rows.filter((row) => own_(row, 'right'))) {
+      for (let i = j + 1; i < groups.length && !pick; i++) {
+        const late = groups[i].rows.find((row) => own_(row, 'left') && row.left.type === early.right.type && row !== early
+          && row[row.into]?.canUpdate !== false && early[early.into]?.canUpdate !== false);
+
+        if (late) {
+          pick = { early, late };
+        }
+      }
+
+      if (pick) {
+        break;
+      }
+    }
+  }
+
+  if (!pick) {
+    console.log('     (no two articles with elements of the same type in ' + label + ')');
+
+    return;
+  }
+
+  const { early, late } = pick;
+  const before = [early, late].filter((row) => row.left && row.right && row.link).map((row) => ({ link: row.link, left: row.left.id, right: row.right.id }));
+
+  for (const pair of before) {
+    await call(page, '/link/' + pair.link + '/delete', {});
+  }
+
+  const linked = await call(page, '/link', { a: late.left.id, b: early.right.id });
+
+  check(label + ': link across articles ' + late.left.id + '/' + early.right.id, linked.status === 200, linked);
+
+  const rows = rowsOf(await load());
+  const beside = rows.find((row) => row.left?.id === late.left.id);
+  const alone = rows.filter((row) => row.right?.id === early.right.id && !row.left);
+
+  check(label + ': linked across articles, side by side after loading again', beside?.right?.id === early.right.id && alone.length === 0,
+    { left: late.left.id, right: beside?.right?.id ?? null, aloneRows: alone.length });
+
+  // Back as it was (the link by the ID it was created with, also where the view did not show it).
+  if (linked.data?.id) {
+    await call(page, '/link/' + linked.data.id + '/delete', {});
+  }
+
+  for (const pair of before) {
+    const result = await call(page, '/link', { a: pair.left, b: pair.right });
+
+    check(label + ': restored link ' + pair.left + '/' + pair.right, result.status === 200, result);
   }
 }
 

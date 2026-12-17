@@ -142,6 +142,7 @@ final class Comparison
             'languages' => ['left' => (string) $leftPage?->language, 'right' => (string) $rightPage?->language],
             'parents' => $this->parents($leftTree, $rightTree),
             'used' => [],
+            'reserved' => self::reserved($leftHubs, $rightByHub),
         ];
 
         $groups = [];
@@ -180,6 +181,31 @@ final class Comparison
             'main' => $mainPageId,
             'groups' => $groups,
         ];
+    }
+
+    /**
+     * Elements of the other language that belong to an element of the open
+     * page ($leftHubs: element => hub; $rightByHub: hub => element). Each is
+     * shown next to that element, wherever it is: an element in an earlier
+     * container is not listed as unlinked there first, which would leave its
+     * element of the open page without it (an assignment across articles).
+     *
+     * @param array<int, int> $leftHubs
+     * @param array<int, int> $rightByHub
+     *
+     * @return array<int, true>
+     */
+    public static function reserved(array $leftHubs, array $rightByHub): array
+    {
+        $reserved = [];
+
+        foreach (array_unique(array_values($leftHubs)) as $hub) {
+            if (isset($rightByHub[$hub])) {
+                $reserved[(int) $rightByHub[$hub]] = true;
+            }
+        }
+
+        return $reserved;
     }
 
     /**
@@ -245,7 +271,8 @@ final class Comparison
         }
 
         foreach (null !== $rightPid ? $this->run['right'][$ptable.':'.$rightPid] ?? [] : [] as $right) {
-            if (isset($this->run['used'][(int) $right['id']])) {
+            // Used already, or it stands next to its element of the open page (also in another article).
+            if (isset($this->run['used'][(int) $right['id']]) || isset($this->run['reserved'][(int) $right['id']])) {
                 continue;
             }
 

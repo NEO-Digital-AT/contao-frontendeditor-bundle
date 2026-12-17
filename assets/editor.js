@@ -6578,8 +6578,9 @@
             translateButton.setAttribute('data-keep', '');
         }
 
-        // The page's own texts: its title, the title and description for search engines, in the version translated into.
-        const metaPage = data ? data[data.left.main ? 'right' : 'left'].id : null;
+        // The page's own texts: its title, the title and description for search engines, in the version translated into
+        // (as the elements: the version; between two versions the right one).
+        const metaPage = data ? data[data.right.main ? 'left' : 'right'].id : null;
         const actions = [
             metaPage ? button(t('rec_page_meta'), { icon: 'translate', onclick: () => openRecordTranslation('tl_page', data.main, metaPage) }) : null,
             translateButton,
