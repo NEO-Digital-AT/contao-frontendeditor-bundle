@@ -6,6 +6,9 @@ All notable changes to this extension are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The installed package no longer contains `docs/` (about 21 MB, mostly screenshots). The documentation stays in the repository; the README links to it.
+
 ### Added
 - **Plus, languages:** without a translation service, **Translate whole page**, **Translate all fields** and **Translate this field** open the dialog **No translation service set up** instead of a short note, and translate nothing. It names what is missing (the key on *Access keys and licences*, or the choice of the service or model in the settings) and, for users who may open that back-end page, leads there in a new tab with **Enter key** or **Open settings**; other users are asked to turn to their administrator. A click after the service was set up works without loading the editor again. Without a service **Translate whole page** is not highlighted, and the dialog comes before the note that there is nothing to translate.
 - A loading screen while the editor starts: a spinning circle, **Please wait, the Frontend Editor is loading …** and a progress bar that moves on as the interface, the page and its structure arrive. It disappears with the structure, or after 30 seconds at the latest; screen readers hear when the editor is ready. Its stylesheet `public/boot.css` loads only in the editor view.

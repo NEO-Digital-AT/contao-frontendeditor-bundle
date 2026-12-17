@@ -71,7 +71,7 @@ Editor** → **Front end editing allowed**.
 
 ## Documentation
 
-The full documentation comes with the extension: [docs/en/README.md](docs/en/README.md).
+The full documentation is in the repository of the extension, not in the installed package (its screenshots would make it large): [docs/en/README.md](docs/en/README.md).
 
 - [Installation](docs/en/installation.md) – requirements, updating, removing
 - [Setup](docs/en/setup.md) – user groups, licence, translation service, AI
@@ -181,7 +181,7 @@ Bereich **Frontend Editor** → **Frontend-Bearbeitung erlaubt**.
 
 ## Dokumentation
 
-Die vollständige Dokumentation liegt der Erweiterung bei: [docs/de/README.md](docs/de/README.md).
+Die vollständige Dokumentation steht im Repository der Erweiterung, nicht im installierten Paket (die Bildschirmfotos würden es groß machen): [docs/de/README.md](docs/de/README.md).
 
 - [Installation](docs/de/installation.md) – Voraussetzungen, Aktualisieren, Entfernen
 - [Einrichtung](docs/de/setup.md) – Benutzergruppen, Lizenz, Übersetzungsdienst, KI
