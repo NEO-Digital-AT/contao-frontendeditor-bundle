@@ -89,7 +89,9 @@ composer install
 composer test
 ```
 
-The CI workflow `.github/workflows/tests.yml` runs the tests on PHP 8.2 to 8.5 (PHP 8.2 with Contao 5.3 and PHPUnit 10.5) and checks `composer.json` with `composer validate`. To test against an existing Contao installation instead, point `NEO_TEST_AUTOLOAD` to its `vendor/autoload.php`.
+The CI workflow `.github/workflows/tests.yml` runs the tests on PHP 8.2 to 8.6 (PHP 8.2 with Contao 5.3 and PHPUnit 10.5) and checks `composer.json` with `composer validate`. To test against an existing Contao installation instead, point `NEO_TEST_AUTOLOAD` to its `vendor/autoload.php`.
+
+A browser test of the view **Languages** runs against a Contao installation with the editor (Playwright): `tests/e2e/README.md`.
 
 ## License
 
@@ -197,7 +199,9 @@ composer install
 composer test
 ```
 
-Der CI-Ablauf `.github/workflows/tests.yml` führt die Tests unter PHP 8.2 bis 8.5 aus (PHP 8.2 mit Contao 5.3 und PHPUnit 10.5) und prüft `composer.json` mit `composer validate`. Gegen eine bestehende Contao-Installation testen: `NEO_TEST_AUTOLOAD` auf deren `vendor/autoload.php` setzen.
+Der CI-Ablauf `.github/workflows/tests.yml` führt die Tests unter PHP 8.2 bis 8.6 aus (PHP 8.2 mit Contao 5.3 und PHPUnit 10.5) und prüft `composer.json` mit `composer validate`. Gegen eine bestehende Contao-Installation testen: `NEO_TEST_AUTOLOAD` auf deren `vendor/autoload.php` setzen.
+
+Ein Browsertest der Ansicht **Sprachen** läuft gegen eine Contao-Installation mit dem Editor (Playwright): `tests/e2e/README.md`.
 
 ## Lizenz
 
