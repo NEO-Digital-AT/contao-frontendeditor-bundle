@@ -4,10 +4,7 @@ All notable changes to this extension are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Changed
-- The installed package no longer contains `docs/` (about 21 MB, mostly screenshots). The documentation stays in the repository; the README links to it, and so does the editor: the quick guide (question mark in the head of the sidebar) has **Open documentation**, which opens the page of the open view in a new tab, in German or English. The address comes from `support.docs` in `composer.json`. The question mark is now also in the head of the views **Languages** and the writing aid.
+## [1.1.0] - 2026-12-17
 
 ### Added
 - **Plus, languages:** without a translation service, **Translate whole page**, **Translate all fields** and **Translate this field** open the dialog **No translation service set up** instead of a short note, and translate nothing. It names what is missing (the key on *Access keys and licences*, or the choice of the service or model in the settings) and, for users who may open that back-end page, leads there in a new tab with **Enter key** or **Open settings**; other users are asked to turn to their administrator. A click after the service was set up works without loading the editor again. Without a service **Translate whole page** is not highlighted, and the dialog comes before the note that there is nothing to translate.
@@ -21,6 +18,7 @@ All notable changes to this extension are documented here. The format follows
 - **Plus, languages:** the view **Languages** shows the page that is open on the left, in its order, whatever its language, and the language chosen under **Compare with** on the right. Next to each element stands the element assigned to it, or **Missing in (language).** with **Assign element**. Nothing on the page is moved.
 - **Plus, languages:** **Assign element** offers only elements of the same type that are not assigned to any element of the page yet, with type, article, text and picture; where there is none, the card says so. **Remove link** is right on the card of the other language. Links are mutual, and a third language is connected through the element of the main language. The server refuses a link between different types, to an element that is already assigned, or between two versions neither of which is assigned in the main language (`409`, `NFE409-type`, `NFE409-linked`, `NFE409-unrelated`).
 - **Plus, languages:** after the pairing per article, elements left over are assigned across the whole page when both pages have exactly one element of that type showing the same image, gallery, module, form, included element or video, so an element moved into another article in a version is still found. Once per pair of pages, like the articles. A new element the editor asks about (link or copy) is left out here as well.
+- The installed package no longer contains `docs/` (about 21 MB, mostly screenshots). The documentation stays in the repository; the README links to it, and so does the editor: the quick guide (question mark in the head of the sidebar) has **Open documentation**, which opens the page of the open view in a new tab, in German or English. The address comes from `support.docs` in `composer.json`. The question mark is now also in the head of the views **Languages** and the writing aid.
 
 ### Fixed
 - **Plus, languages:** leaving the view **Languages** loads the states of the structure again, so the badges show the links the view made by itself.
