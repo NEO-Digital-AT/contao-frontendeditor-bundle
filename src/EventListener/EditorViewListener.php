@@ -7,6 +7,7 @@ namespace Neo\FrontendEditorBundle\EventListener;
 use Contao\Backend;
 use Contao\Config;
 use Contao\PageModel;
+use Neo\FrontendEditorBundle\Documentation;
 use Neo\FrontendEditorBundle\EditMode;
 use Neo\FrontendEditorBundle\EditorAssets;
 use Neo\FrontendEditorBundle\Settings;
@@ -111,7 +112,7 @@ final class EditorViewListener
         'tpl_group_page', 'tpl_page_layout', 'tpl_group_modules', 'tpl_group_elements', 'tpl_group_parts',
         'layout_edit', 'layout_of', 'resize_panel', 'missing_title', 'missing_intro', 'missing_other',
         'field_insert_after', 'field_delete', 'field_new', 'field_delete_confirm', 'nested_content', 'nested_content_untitled',
-        'guide', 'guide_title', 'guide_hint', 'guide_open', 'guide_select_title', 'guide_select', 'guide_links_title', 'guide_links',
+        'guide', 'guide_title', 'guide_hint', 'guide_open', 'guide_docs', 'guide_docs_note', 'guide_select_title', 'guide_select', 'guide_links_title', 'guide_links',
         'guide_menu_title', 'guide_menu', 'guide_panel_title', 'guide_panel', 'guide_languages_title', 'guide_languages', 'guide_keys_title', 'guide_keys', 'follow_hint', 'key_ctrl', 'key_enter', 'key_delete', 'spelling_hint',
         'lv_title', 'lv_intro', 'lv_main', 'lv_main_badge', 'lv_name', 'lv_alias', 'lv_alias_hint', 'lv_place', 'lv_place_after', 'lv_place_first', 'lv_missing', 'lv_choose', 'lv_create', 'lv_skip', 'lv_proposal', 'lv_untranslated', 'lv_no_right', 'lv_no_link', 'lv_done', 'lv_failed', 'lv_reason_forbidden', 'lv_reason_place', 'lv_reason_failed', 'lv_finish', 'lv_retry', 'lv_auto', 'lv_auto_untranslated', 'lv_others', 'lv_open', 'lv_note', 'lv_name_missing',
     ];
@@ -163,6 +164,7 @@ final class EditorViewListener
         private readonly Settings $settings,
         private readonly Packages $packages,
         private readonly EditorAssets $assets,
+        private readonly Documentation $documentation,
         private readonly TranslatorInterface $translator,
         private readonly Environment $twig,
         #[Autowire('%contao.backend.route_prefix%')]
@@ -245,6 +247,8 @@ final class EditorViewListener
             'styles' => [$backend.'/frontend-editor/backend-styles', $this->assets->url('editor.css')],
             'cookie' => EditMode::COOKIE,
             'lang' => $locale,
+            // The documentation on the web (not in the installed package), in the user's language; null without an address.
+            'docs' => $this->documentation->url($locale),
             'texts' => $texts,
             'plurals' => $plurals,
             'icons' => $this->icons(),

@@ -7,7 +7,7 @@ All notable changes to this extension are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
-- The installed package no longer contains `docs/` (about 21 MB, mostly screenshots). The documentation stays in the repository; the README links to it.
+- The installed package no longer contains `docs/` (about 21 MB, mostly screenshots). The documentation stays in the repository; the README links to it, and so does the editor: the quick guide (question mark in the head of the sidebar) has **Open documentation**, which opens the page of the open view in a new tab, in German or English. The address comes from `support.docs` in `composer.json`. The question mark is now also in the head of the views **Languages** and the writing aid.
 
 ### Added
 - **Plus, languages:** without a translation service, **Translate whole page**, **Translate all fields** and **Translate this field** open the dialog **No translation service set up** instead of a short note, and translate nothing. It names what is missing (the key on *Access keys and licences*, or the choice of the service or model in the settings) and, for users who may open that back-end page, leads there in a new tab with **Enter key** or **Open settings**; other users are asked to turn to their administrator. A click after the service was set up works without loading the editor again. Without a service **Translate whole page** is not highlighted, and the dialog comes before the note that there is nothing to translate.

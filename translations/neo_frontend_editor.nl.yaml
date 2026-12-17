@@ -423,6 +423,8 @@ editor:
     guide_title: 'Zo werkt u in de editor'
     guide_hint: 'Nieuw in de editor? De korte handleiding laat zien hoe u selecteert, bewerkt en naar andere pagina’s gaat.'
     guide_open: 'Korte handleiding openen'
+    guide_docs: 'Documentatie openen'
+    guide_docs_note: 'Alles staat uitgebreid in de documentatie (in het Engels). Die opent in een nieuw tabblad, op de pagina bij de weergave waarin u nu bent.'
     guide_select_title: 'Selecteren en bewerken'
     guide_select: 'Een klik selecteert een element. Nog een klik op een tekst bewerkt die direct op de pagina. Opslaan doet u onderaan de zijbalk met „Opslaan”.'
     guide_links_title: 'Links en knoppen van de pagina'

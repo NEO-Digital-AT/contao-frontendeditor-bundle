@@ -423,6 +423,8 @@ editor:
     guide_title: 'How to work in the editor'
     guide_hint: 'New to the editor? The quick guide shows how to select, edit and go to other pages.'
     guide_open: 'Open quick guide'
+    guide_docs: 'Open documentation'
+    guide_docs_note: 'Everything in detail is in the documentation. It opens in a new tab, at the page for the view you are in.'
     guide_select_title: 'Select and edit'
     guide_select: 'A click selects an element. A further click on a text edits it right on the page. Save at the bottom of the sidebar with “Save”.'
     guide_links_title: 'Links and buttons of the page'

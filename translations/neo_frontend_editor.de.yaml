@@ -423,6 +423,8 @@ editor:
     guide_title: 'So arbeiten Sie im Editor'
     guide_hint: 'Neu im Editor? Die Kurzanleitung zeigt, wie Sie auswählen, bearbeiten und zu anderen Seiten wechseln.'
     guide_open: 'Kurzanleitung öffnen'
+    guide_docs: 'Dokumentation öffnen'
+    guide_docs_note: 'Alles ausführlich steht in der Dokumentation. Sie öffnet sich in einem neuen Tab, auf der Seite zur Ansicht, in der Sie gerade sind.'
     guide_select_title: 'Auswählen und bearbeiten'
     guide_select: 'Ein Klick wählt ein Element aus. Ein weiterer Klick auf einen Text bearbeitet ihn direkt auf der Seite. Gespeichert wird unten in der Seitenleiste mit „Speichern“.'
     guide_links_title: 'Links und Knöpfe der Seite'

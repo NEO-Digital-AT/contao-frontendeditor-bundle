@@ -423,6 +423,8 @@ editor:
     guide_title: 'Jak pracować w edytorze'
     guide_hint: 'Pierwszy raz w edytorze? Krótka instrukcja pokazuje, jak zaznaczać, edytować i przechodzić do innych stron.'
     guide_open: 'Otwórz krótką instrukcję'
+    guide_docs: 'Otwórz dokumentację'
+    guide_docs_note: 'Wszystko szczegółowo opisuje dokumentacja (po angielsku). Otwiera się w nowej karcie, na stronie widoku, w którym jesteś.'
     guide_select_title: 'Zaznaczanie i edycja'
     guide_select: 'Kliknięcie zaznacza element. Kolejne kliknięcie w tekst edytuje go bezpośrednio na stronie. Zapis na dole paska bocznego przyciskiem „Zapisz”.'
     guide_links_title: 'Linki i przyciski strony'

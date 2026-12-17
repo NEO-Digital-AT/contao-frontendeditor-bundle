@@ -73,7 +73,12 @@ page: it gets a frame with a tab that names its type and opens its menu.
 explains in a window how to select, edit, follow links, open the menu of an
 element and work with the keyboard; on a page with language versions (Plus)
 also how to translate an element. The first time the editor opens in a
-browser, a note points to it.
+browser, a note points to it. **Open documentation** in that window opens this
+documentation in a new tab, at the page of the view you are in (for example
+[Languages](languages.md) in the view **Languages**). The documentation is in
+the repository of the extension, not in the installed package; editors in
+other languages than German get the English one. The question mark is also in
+the head of the views **Languages** and the writing aid.
 
 ## The sidebar
 

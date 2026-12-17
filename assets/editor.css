@@ -2606,6 +2606,13 @@
     margin: 0;
 }
 
+/* Where the documentation goes on: set off from the sections above it. */
+.nfe-guide .nfe-guide__docs {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--nfe-border);
+}
+
 .nfe-dialog__title {
     margin: 0;
     font-size: 1.1em;

@@ -423,6 +423,8 @@ editor:
     guide_title: 'Kako delate v urejevalniku'
     guide_hint: 'Prvič v urejevalniku? Kratka navodila pokažejo, kako izbirate, urejate in preidete na druge strani.'
     guide_open: 'Odpri kratka navodila'
+    guide_docs: 'Odpri dokumentacijo'
+    guide_docs_note: 'Vse podrobno je v dokumentaciji (v angleščini). Odpre se v novem zavihku, na strani za pogled, v katerem ste.'
     guide_select_title: 'Izbiranje in urejanje'
     guide_select: 'Klik izbere element. Nadaljnji klik na besedilo ga uredi neposredno na strani. Shranite spodaj v stranski vrstici z gumbom »Shrani«.'
     guide_links_title: 'Povezave in gumbi strani'

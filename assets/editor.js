@@ -6571,6 +6571,7 @@
         const head = h('div', { class: 'nfe-panel__head' }, [
             button(t('back_to_structure'), { icon: 'back', iconOnly: true, onclick: closeLanguages }),
             h('h2', { class: 'nfe-panel__title', text: title }),
+            guideButton(),
             button(t('close'), { icon: 'close', iconOnly: true, onclick: closeLanguages }),
         ]);
 
@@ -7317,6 +7318,7 @@
         const head = h('div', { class: 'nfe-panel__head' }, [
             button(t('back_to_structure'), { icon: 'back', iconOnly: true, onclick: closeWritingAid }),
             h('h2', { class: 'nfe-panel__title' }, [glyph('✦'), ' ', title]),
+            guideButton(),
             button(t('close'), { icon: 'close', iconOnly: true, onclick: closeWritingAid }),
         ]);
         const body = h('div', { class: 'nfe-panel__body nfe-aid' }, [
@@ -9567,17 +9569,34 @@
         return button(t('guide'), { icon: 'help', iconOnly: true, onclick: openGuide });
     }
 
+    // The page of the documentation for the view that is open (docs/<language>/usage/); others lead to its contents.
+    const DOC_PAGES = { structure: 'structure', posts: 'posts', modules: 'templates-and-modules', module: 'templates-and-modules', templates: 'templates-and-modules', languages: 'languages', check: 'check', aid: 'writing-aid', form: 'editing' };
+
+    const docsUrl = () => (config.docs ? config.docs + '/usage/' + (DOC_PAGES[state.view] ? DOC_PAGES[state.view] + '.md' : 'README.md') : null);
+
     // The quick guide: how to select, edit and move around in the editor; behind the button in the head of the sidebar.
+    // It leads on to the documentation (on the web, not in the installed package) at the page of the open view.
     function openGuide() {
         const key = modifierKey();
+        const docs = docsUrl();
         // Translating only where the page has language versions (Plus).
         const sections = ['select', 'links', 'menu', 'panel', ...((editions().languages || []).length ? ['languages'] : []), 'keys'];
-        const body = h('div', { class: 'nfe-guide' }, sections.map((name) => h('section', {}, [
-            h('h3', { text: t('guide_' + name + '_title') }),
-            h('p', { text: t('guide_' + name, { key }) }),
-        ])));
+        const body = h('div', { class: 'nfe-guide' }, [
+            ...sections.map((name) => h('section', {}, [
+                h('h3', { text: t('guide_' + name + '_title') }),
+                h('p', { text: t('guide_' + name, { key }) }),
+            ])),
+            docs ? h('p', { class: 'nfe-guide__docs', text: t('guide_docs_note') }) : null,
+        ]);
 
-        return openDialog({ title: t('guide_title'), body, buttons: [{ label: t('close'), value: null, primary: true }] });
+        return openDialog({
+            title: t('guide_title'),
+            body,
+            buttons: [
+                ...(docs ? [{ label: t('guide_docs'), value: () => { window.open(docs, '_blank', 'noopener'); } }] : []),
+                { label: t('close'), value: null, primary: true },
+            ],
+        });
     }
 
     function showToast(message, retry, kind = 'error', action = null) {

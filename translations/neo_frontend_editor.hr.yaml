@@ -423,6 +423,8 @@ editor:
     guide_title: 'Kako raditi u uređivaču'
     guide_hint: 'Prvi put u uređivaču? Kratke upute pokazuju kako odabrati, uređivati i prijeći na druge stranice.'
     guide_open: 'Otvori kratke upute'
+    guide_docs: 'Otvori dokumentaciju'
+    guide_docs_note: 'Sve je detaljno opisano u dokumentaciji (na engleskom). Otvara se u novoj kartici, na stranici za prikaz u kojem se nalazite.'
     guide_select_title: 'Odabir i uređivanje'
     guide_select: 'Klikom odabirete element. Daljnjim klikom na tekst uređujete ga izravno na stranici. Sprema se dolje u bočnoj traci gumbom „Spremi”.'
     guide_links_title: 'Poveznice i gumbi stranice'

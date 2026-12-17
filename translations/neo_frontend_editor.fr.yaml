@@ -423,6 +423,8 @@ editor:
     guide_title: 'Comment travailler dans l’éditeur'
     guide_hint: 'Nouveau dans l’éditeur ? Le guide rapide montre comment sélectionner, modifier et passer à d’autres pages.'
     guide_open: 'Ouvrir le guide rapide'
+    guide_docs: 'Ouvrir la documentation'
+    guide_docs_note: 'Tout est décrit en détail dans la documentation (en anglais). Elle s’ouvre dans un nouvel onglet, à la page de la vue où vous êtes.'
     guide_select_title: 'Sélectionner et modifier'
     guide_select: 'Un clic sélectionne un élément. Un autre clic sur un texte le modifie directement sur la page. L’enregistrement se fait en bas de la barre latérale avec « Enregistrer ».'
     guide_links_title: 'Liens et boutons de la page'

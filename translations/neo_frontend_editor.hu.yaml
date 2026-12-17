@@ -423,6 +423,8 @@ editor:
     guide_title: 'Így dolgozhat a szerkesztőben'
     guide_hint: 'Először használja a szerkesztőt? A rövid útmutató megmutatja, hogyan jelöljön ki, szerkesszen és lépjen más oldalakra.'
     guide_open: 'Rövid útmutató megnyitása'
+    guide_docs: 'Dokumentáció megnyitása'
+    guide_docs_note: 'Minden részletesen a dokumentációban található (angolul). Új lapon nyílik meg, annak a nézetnek az oldalán, amelyben éppen van.'
     guide_select_title: 'Kijelölés és szerkesztés'
     guide_select: 'Egy kattintás kijelöl egy elemet. Egy újabb kattintás egy szövegre közvetlenül az oldalon szerkeszti. Mentés az oldalsáv alján a „Mentés” gombbal.'
     guide_links_title: 'Az oldal hivatkozásai és gombjai'

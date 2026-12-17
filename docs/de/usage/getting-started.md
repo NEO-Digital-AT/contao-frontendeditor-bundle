@@ -75,7 +75,13 @@ Seite anklicken: Es bekommt einen Rahmen mit einem Reiter, der seinen Typ nennt 
 erklärt in einem Fenster, wie Sie auswählen, bearbeiten, Links folgen, das Menü
 eines Elements öffnen und mit der Tastatur arbeiten, auf einer Seite mit
 Sprachversionen (Plus) auch, wie Sie ein Element übersetzen. Beim ersten Öffnen des
-Editors in einem Browser weist ein Hinweis darauf hin.
+Editors in einem Browser weist ein Hinweis darauf hin. **Dokumentation öffnen** in
+diesem Fenster öffnet diese Dokumentation in einem neuen Tab, auf der Seite zur
+Ansicht, in der Sie gerade sind (zum Beispiel [Sprachen](languages.md) in der
+Ansicht **Sprachen**). Die Dokumentation steht im Repository der Erweiterung,
+nicht im installierten Paket; wer den Editor in einer anderen Sprache als
+Deutsch nutzt, bekommt die englische. Das Fragezeichen steht auch im Kopf der
+Ansicht **Sprachen** und der Schreibhilfe.
 
 ## Die Seitenleiste
 

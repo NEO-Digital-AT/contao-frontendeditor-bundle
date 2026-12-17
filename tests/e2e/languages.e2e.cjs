@@ -651,6 +651,29 @@ async function checkTranslationMissing(page, pageId, target, texts) {
   await shot(page, 'translation-missing');
 }
 
+// The "?" in the head of the view: the quick guide leads on to the documentation on the web (not in the installed
+// package), at the page of the view, in a new tab.
+async function checkDocsLink(page, pageId, target, texts) {
+  const label = 'documentation';
+  const config = await page.evaluate(() => JSON.parse(document.getElementById('nfe-config').textContent));
+
+  check(label + ': the editor has its address', /^https:\/\/.+\/docs\/(de|en)$/.test(config.docs || ''), config.docs);
+  await openLanguages(page, target.id);
+  await page.evaluate(() => { window.__opened = []; window.open = (url) => { window.__opened.push(url); return null; }; });
+  await ed(page, '.nfe-panel__head').getByRole('button', { name: texts.guide, exact: true }).click();
+  const dialog = ed(page, '.nfe-dialog');
+
+  await dialog.waitFor();
+  check(label + ': the quick guide says where the documentation opens', (await dialog.locator('.nfe-guide__docs').textContent()) === texts.guide_docs_note);
+  await dialog.locator('button').filter({ hasText: texts.guide_docs }).click();
+  const opened = await page.evaluate(() => window.__opened);
+  const file = (opened[0] || '').replace(/^.*\/docs\//, '');
+
+  check(label + ': "' + texts.guide_docs + '" opens the page of the view Languages', opened.length === 1 && opened[0].startsWith(config.docs + '/usage/') && file.endsWith('/usage/languages.md'), opened);
+  check(label + ': the page exists in docs/', !!file && fs.existsSync(path.join(__dirname, '..', '..', 'docs', file)), file);
+  check(label + ': the dialog closes', await ed(page, '.nfe-dialog').count() === 0);
+}
+
 (async () => {
   const browser = await chromium.launch();
   const { page } = await openEditor(browser);
@@ -671,6 +694,7 @@ async function checkTranslationMissing(page, pageId, target, texts) {
   }
 
   await checkTranslationMissing(page, pageId, versions.find((version) => version.id !== pageId), texts);
+  await checkDocsLink(page, pageId, versions.find((version) => version.id !== pageId), texts);
 
   // From the structure again: the view links elements by itself, the structure is loaded when it closes.
   if (await ed(page, '.nfe-cmp').count()) {

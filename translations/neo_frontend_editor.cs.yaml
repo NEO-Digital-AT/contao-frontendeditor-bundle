@@ -423,6 +423,8 @@ editor:
     guide_title: 'Jak pracovat v editoru'
     guide_hint: 'Poprvé v editoru? Stručný návod ukáže, jak vybírat, upravovat a přecházet na jiné stránky.'
     guide_open: 'Otevřít stručný návod'
+    guide_docs: 'Otevřít dokumentaci'
+    guide_docs_note: 'Vše podrobně najdete v dokumentaci (v angličtině). Otevře se na nové kartě, na stránce k zobrazení, ve kterém právě jste.'
     guide_select_title: 'Výběr a úpravy'
     guide_select: 'Kliknutím vyberete prvek. Dalším kliknutím na text ho upravíte přímo na stránce. Ukládá se dole v postranním panelu tlačítkem „Uložit“.'
     guide_links_title: 'Odkazy a tlačítka stránky'
