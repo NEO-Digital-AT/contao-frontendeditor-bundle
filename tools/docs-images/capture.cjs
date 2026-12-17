@@ -459,9 +459,10 @@ const shots = {
       await mark(s, `
         const card = R.querySelector('.nfe-cmp .nfe-cmp__row > .nfe-card--empty:nth-child(2)');
         const assign = card && [...card.querySelectorAll('button')].find((b) => b.textContent.trim() === A.assign);
-        if (assign) neoAnnotate.frame(assign, { number: 1 });
+        // Its number at the top right: the two buttons stand close together.
+        if (assign) { neoAnnotate.frame(assign); N(assign, 2); }
         const adopt = card && [...card.querySelectorAll('button')].find((b) => b.textContent.trim() === A.adopt);
-        if (adopt) neoAnnotate.frame(adopt, { number: 2 });`, { assign: t('assign'), adopt: t('adopt') });
+        if (adopt) neoAnnotate.frame(adopt, { number: 1 });`, { assign: t('assign'), adopt: t('adopt') });
       await shot(s, docs + 'usage/bilder/languages-missing.png');
       await ed(s, '.nfe-cmp .nfe-cmp__row > .nfe-card--empty:nth-child(2) button').filter({ hasText: t('assign') }).first().click();
       await s.page.waitForSelector('nfe-editor .nfe-dialog .nfe-choice');
