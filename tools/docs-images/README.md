@@ -26,6 +26,7 @@ the Composer package (`.gitattributes`: `export-ignore`).
   mysql contao < sample-de-form-comments.sql
   mysql contao < sample-de-nested.sql
   mysql contao < sample-en.sql
+  mysql contao < sample-included.sql
   ```
 
   Then `contao:migrate` once more: it brings the stored state of the sample
@@ -38,7 +39,10 @@ the Composer package (`.gitattributes`: `export-ignore`).
   with navigation and language switch, the pages `angebot` / `offer` (linked
   for changelanguage), further German pages for the navigation, a blog, events
   and FAQ. The other files find the pages by alias and replace only their own
-  content.
+  content. `sample-included.sql` adds the hidden pages `bausteine` / `blocks`
+  with three text elements each and the HTML module "Drei Vorteile", which
+  includes them with `{{insert_content::…}}` per language; the module stands
+  at the end of `angebot` and `offer`.
 - An administrator and an editor (`NFE_ADMIN_USER`, `NFE_EDITOR_USER`); the
   editor in the user group above, which gets the sample pages as page mounts.
   The group's rights are changed for the image `missing-permission` and

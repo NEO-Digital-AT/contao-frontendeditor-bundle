@@ -212,6 +212,62 @@ final class PageStructure
         return $groups;
     }
 
+    /**
+     * Groups of the elements the page shows from somewhere else
+     * (IncludedElements::byHost()): one group per host, the element of the
+     * page that shows them (null: none, e.g. a module of the layout), each
+     * followed by the groups of elements in its elements. An included
+     * element is edited where it is shown; it stays where it is stored, so
+     * it cannot be moved, copied, hidden or deleted here: that would change
+     * every page that shows it.
+     *
+     * @param array<int, list<array<string, mixed>>> $byHost host ID (0: none) => rows of tl_content
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function included(array $byHost): array
+    {
+        $this->prepare();
+        $pages = [];
+        $articles = [];
+        $groups = [];
+
+        foreach ($byHost as $host => $rows) {
+            $elements = [];
+            $nested = [];
+
+            foreach ($rows as $row) {
+                $pageId = $this->places->pageOf($row);
+                $page = $pages[$pageId] ??= PageModel::findWithDetails($pageId);
+                $articleId = 'tl_article' === $row['ptable'] ? (int) $row['pid'] : 0;
+                $articles[$articleId] ??= $articleId > 0 ? (string) $this->db->fetchOne('SELECT title FROM tl_article WHERE id = ?', [$articleId]) : '';
+                $language = (string) $page?->language;
+
+                $elements[] = [
+                    'included' => ['page' => (string) $page?->title, 'pageId' => $pageId, 'article' => $articles[$articleId]],
+                    'canMove' => false,
+                    'canCopy' => false,
+                    'canToggle' => false,
+                    'canDelete' => false,
+                ] + $this->element($row, $language) + ['translation' => $this->translationOf($row)];
+
+                array_push($nested, ...$this->nestedGroups([$row], $language, $articleId, $this->languagesOf($pageId), $pageId));
+            }
+
+            $groups[] = [
+                'id' => 'i:'.$host,
+                'kind' => 'included',
+                'parentId' => $host > 0 ? $host : null,
+                'canCreate' => false,
+                'elements' => $elements,
+            ];
+
+            array_push($groups, ...$nested);
+        }
+
+        return $groups;
+    }
+
     /** Whether elements of this type contain elements (Contao's nested fragments). */
     private function supportsNesting(string $type): bool
     {

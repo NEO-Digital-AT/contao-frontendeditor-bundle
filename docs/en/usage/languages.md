@@ -396,6 +396,27 @@ and page: an assignment you remove is not made again, and elements added later
 are taken over or assigned by hand. If an automatic assignment is wrong, remove
 it and assign the right element.
 
+## Included elements
+
+Elements that an element of an article includes from another page (see
+[Changing the structure](structure.md#included-elements)) appear under that
+element, one level deeper and marked **included**. Their counterpart is the
+element of the other language on the language version of the page they are
+stored on: when a module includes the boxes of a hidden page per language
+(German "Bausteine", English "Blocks", the two linked with changelanguage), the
+German box stands next to the English one. On the first comparison the editor
+assigns the elements of these pages as it does those of the page itself (see
+[Assigned automatically](#assigned-automatically)).
+
+![The module "Drei Vorteile" in both languages (frame 1), below it its included elements marked "included" (frame 2) with the counterpart in the other language (frame 3).](bilder/languages-included.png)
+
+- The translation window, the states and **Translate whole page** work as for
+  the elements of the page; the translation is made between the pages the
+  elements are stored on.
+- There is no **Assign element** or **Take over element** here: when the
+  counterpart is missing, the button opens the page the element is stored on,
+  where it is assigned or taken over.
+
 ## Posts
 
 The elements of a news, an event or a post of another extension built the same
@@ -478,6 +499,7 @@ be translated on its own.
 | No **Languages** button | The page has no linked language versions, or you lack the switch | Link the pages (administrator); see [Permissions](../permissions.md). |
 | "Translations need a translation service …" | No translation service is set up or chosen | Administrator: set one up under *Access keys and licences* and choose it in the settings of the editor. |
 | "… refused the translation" (with the name of the service) | Key, region or model wrong, or the characters of the plan used up | Administrator: **Test connection** in the section of the service. |
+| An included element is shown as **missing** | The page it is stored on has no linked language version, or the element is missing there | Link the pages with changelanguage (administrator), then assign or take it over on the element's page. |
 | Elements show as **missing** although they exist in the other language | The elements stand in another order, have other types or do not show the same thing, so they were not assigned automatically | Assign them with **Assign element**; an element of the other language without counterpart stands at the end of its article. |
 | Two elements stand side by side as a pair that do not belong together | The editor assigned them by order and type | **Remove link** on the right card, then choose the right element with **Assign element**. |
 | **Assign element** is missing on a card | The other language has no free element of the same type on this page, or you may not change the element of the language version | Remove a wrong assignment or take the element over; otherwise ask your administrator. |

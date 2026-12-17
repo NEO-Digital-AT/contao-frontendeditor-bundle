@@ -100,7 +100,8 @@ final class EditorViewListener
         // Templates, modules, layout, form fields (Basic)
         'info', 'info_of', 'id_label', 'templates', 'template_studio', 'template_studio_open', 'template_customize', 'template_edit_file',
         'source_contao', 'source_extension', 'source_custom', 'source_theme', 'source_unknown', 'style_hint_title', 'style_hint_class',
-        'style_hint_own', 'style_hint_add', 'item_module', 'edit_texts', 'module_everywhere', 'included_everywhere',
+        'style_hint_own', 'style_hint_add', 'item_module', 'edit_texts', 'module_everywhere', 'included_everywhere', 'included_edit',
+        'included_fixed', 'included_content', 'included_short', 'stored_on', 'included_chip', 'open_stored_page', 'included_assign_there',
         'edit_text', 'saves_into', 'needs_pro', 'no_permission', 'menu_text', 'menu_image', 'menu_link', 'article_named', 'article_settings', 'change_image', 'caption_text', 'remove_image', 'image_template', 'edit_link', 'edit_link_text', 'open_link', 'link_template', 'insert_before', 'insert_after', 'module_note', 'unsaved_title', 'unsaved_text', 'unsaved_cancel', 'change_unmapped',
         'reason_field', 'reason_record', 'reason_module', 'reason_unmapped', 'reason_navigation', 'reason_post',
         'reason_other', 'reason_template', 'item_field', 'item_comment', 'item_post', 'edit_module', 'edit_field',

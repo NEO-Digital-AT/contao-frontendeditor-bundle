@@ -19,6 +19,16 @@
  * - elements without content are marked "empty" and can be deleted;
  * - image and gallery elements show their pictures, long cards fade out and
  *   open with "Show more".
+ *
+ * Included elements (the page shows them with {{insert_content::…}}, stored
+ * on another page), when the page has some:
+ * - the structure lists them in a group after their host, on the page they
+ *   can be selected, their menu refuses copying and moving with the page
+ *   they are stored on;
+ * - the language view shows them under the row of their host, marked
+ *   "included", with the counterpart from the version of their own page,
+ *   which the view links itself; the translation window opens with their own
+ *   pages and refuses the pages compared.
  * The links of the installation are restored at the end (unlinked pairs are
  * linked again), apart from an empty element the test deleted on purpose.
  *
@@ -28,8 +38,9 @@
  * open, default de/angebot), NFE_ADMIN_USER / NFE_ADMIN_PASSWORD,
  * NFE_EMPTY_ELEMENT (ID of an element without content that the test may
  * delete; optional), NFE_PAIRS (how many linked pairs to unlink and link
- * again per comparison, default 2), NFE_PLAYWRIGHT (name of the Playwright
- * package).
+ * again per comparison, default 2), NFE_INCLUDED (how many included elements
+ * the page must show at least, default 0), NFE_PLAYWRIGHT (name of the
+ * Playwright package).
  */
 'use strict';
 
@@ -42,6 +53,7 @@ const PAGE_PATH = process.env.NFE_PATH || 'de/angebot';
 const ADMIN = { user: process.env.NFE_ADMIN_USER || 'admin', password: process.env.NFE_ADMIN_PASSWORD || '' };
 const EMPTY = Number(process.env.NFE_EMPTY_ELEMENT || 0);
 const PAIRS = Number(process.env.NFE_PAIRS || 2);
+const INCLUDED = Number(process.env.NFE_INCLUDED || 0);
 const SHOTS = process.argv[2] || null;
 
 if (SHOTS) {
@@ -393,6 +405,127 @@ async function checkComparison(page, config, own, target, texts) {
   }
 }
 
+// Elements the page shows from other pages: the marked ones that are neither its own nor in a post, with their host
+// (the innermost own element around them; 0: none).
+async function includedOnPage(page, own) {
+  const frame = await (await page.waitForSelector('iframe.nfe-page')).contentFrame();
+
+  return frame.evaluate((own) => {
+    const open = [];
+    const found = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+    let node;
+
+    while ((node = walker.nextNode())) {
+      const start = /^nfe:ce:(\d+)$/.exec(node.data);
+      const end = /^\/nfe:ce:(\d+)$/.exec(node.data);
+
+      if (start) {
+        const id = Number(start[1]);
+        const hosts = open.filter((entry) => own.includes(entry));
+
+        if (!own.includes(id)) {
+          found.push({ id, host: hosts.length ? hosts[hosts.length - 1] : 0 });
+        }
+
+        open.push(id);
+      } else if (end) {
+        open.splice(open.lastIndexOf(Number(end[1])), 1);
+      }
+    }
+
+    return found;
+  }, own);
+}
+
+async function checkIncluded(page, own, versions, texts) {
+  const structure = (await call(page, '/page/' + own.id)).data;
+  const ownIds = [...structure.articles, ...(structure.nested || [])].flatMap((group) => group.elements.map((element) => element.id));
+  const marked = await includedOnPage(page, ownIds);
+  const query = marked.map((entry) => entry.id + '.' + entry.host).join(',');
+  const result = marked.length ? await call(page, '/page/' + own.id + '/included?ids=' + query) : { status: 200, data: { groups: [] } };
+  const groups = (result.data?.groups || []).filter((group) => group.kind === 'included');
+  const included = groups.flatMap((group) => group.elements.map((element) => ({ ...element, host: group.parentId || 0 })));
+
+  check('included: the page shows at least ' + INCLUDED + ' included element(s)', result.status === 200 && included.length >= INCLUDED, { status: result.status, found: included.length });
+
+  if (!included.length) {
+    return;
+  }
+
+  check('included: none of them is an element of the page itself', included.every((element) => !ownIds.includes(element.id)));
+  check('included: each names the page it is stored on', included.every((element) => element.included?.pageId > 0 && element.included.pageId !== own.id && element.included.page));
+  check('included: copying, moving and deleting are off', included.every((element) => !element.canCopy && !element.canMove && !element.canDelete && !element.canToggle));
+
+  // The structure: a group after the host's.
+  const tree = await page.evaluate(() => [...document.querySelector('nfe-editor').shadowRoot.querySelectorAll('.nfe-tree .nfe-row[data-id]')].map((row) => Number(row.dataset.id)));
+
+  check('included: listed in the structure', included.every((element) => tree.includes(element.id)), included.map((element) => element.id).filter((id) => !tree.includes(id)));
+  check('included: listed after their host', included.every((element) => !element.host || tree.indexOf(element.host) < tree.indexOf(element.id)));
+
+  // On the page: selected from the structure, the frame and tab show; the menu says where to copy or move it.
+  // One that an element of the page shows (one of the layout may be hidden, a popup for example).
+  const first = included.find((element) => element.host) || included[0];
+
+  // The frame and the tab are drawn in the page.
+  const inPage = await (await page.waitForSelector('iframe.nfe-page')).contentFrame();
+
+  await ed(page, '.nfe-tree .nfe-row[data-id="' + first.id + '"]').click();
+  await page.waitForTimeout(500);
+  check('included: selected on the page (frame and tab)', await inPage.locator('.nfe-frame:not(.nfe-frame--hover)').isVisible() && await inPage.locator('.nfe-type').isVisible());
+  await shot(page, 'included-selected');
+  await inPage.locator('.nfe-type').click();
+
+  const copy = ed(page, '.nfe-menu [data-action="copy"]');
+
+  await copy.waitFor({ timeout: 5000 }).catch(() => {});
+  check('included: "' + texts.duplicate + '" is off with the page it is stored on', await copy.getAttribute('aria-disabled') === 'true'
+    && (await copy.locator('.nfe-menu__note').textContent()).includes(first.included.page));
+  await page.keyboard.press('Escape');
+
+  // The language view: under the host, marked, linked with the version on the other language's page.
+  for (const target of versions.filter((version) => version.id !== own.id)) {
+    const label = 'included ' + own.language + ' ↔ ' + target.language;
+    const compared = await call(page, '/languages/' + own.id + '/' + target.id + '?included=' + encodeURIComponent(included.map((element) => element.id + '.' + element.host).join(',')));
+    const rows = compared.status === 200 ? rowsOf(compared.data) : [];
+    const shown = rows.filter((row) => row.included);
+
+    check(label + ': comparison loads', compared.status === 200, compared.status);
+    check(label + ': every included element has its row', included.every((element) => shown.some((row) => row.left?.id === element.id)), shown.map((row) => row.left?.id));
+    check(label + ': rows marked with the page they are stored on', shown.every((row) => row.included?.pageId > 0 && row.pages?.left > 0));
+    check(label + ': no "adopt", no "assign" from or to an included element', shown.every((row) => !row.adopt));
+    check(label + ': each under its host', shown.every((row) => {
+      const element = included.find((entry) => entry.id === row.left?.id);
+      const host = element?.host ? rows.findIndex((entry) => entry.left?.id === element.host) : -1;
+
+      return !element?.host || (host !== -1 && host < rows.indexOf(row) && row.depth > rows[host].depth);
+    }));
+
+    const linked = shown.filter((row) => row.right);
+
+    check(label + ': counterparts found (linked by the view)', linked.length === shown.length, shown.filter((row) => !row.right).map((row) => row.left.id));
+    check(label + ': counterparts stored on the other language\'s version of their page', linked.every((row) => row.pages.right > 0 && row.pages.right !== row.pages.left && row.pages.right !== target.id));
+
+    if (linked.length) {
+      const row = linked[0];
+      const into = row.into || 'right';
+      const from = into === 'left' ? 'right' : 'left';
+      const byOwnPages = await call(page, '/translation/' + row.hub + '?page=' + row.pages[into] + '&source=' + row.pages[from]);
+      const byCompared = await call(page, '/translation/' + row.hub + '?page=' + (into === 'left' ? own.id : target.id) + '&source=' + (into === 'left' ? target.id : own.id));
+
+      check(label + ': translation window opens with the element\'s own pages', byOwnPages.status === 200, byOwnPages.status);
+      check(label + ': and not with the pages compared', byCompared.status >= 400, byCompared.status);
+    }
+
+    await openLanguages(page, target.id);
+
+    const chips = await ed(page, '.nfe-cmp .nfe-chip').filter({ hasText: texts.included_chip }).count();
+
+    check(label + ': cards marked "' + texts.included_chip + '"', chips >= shown.length, chips);
+    await shot(page, 'included-' + own.language + '-' + target.language);
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   const { page } = await openEditor(browser);
@@ -411,6 +544,14 @@ async function checkComparison(page, config, own, target, texts) {
   for (const target of versions.filter((version) => version.id !== pageId)) {
     await checkComparison(page, config, own, target, texts);
   }
+
+  // From the structure again: the view links elements by itself, the structure is loaded when it closes.
+  if (await ed(page, '.nfe-cmp').count()) {
+    await ed(page, '.nfe-panel__head button').first().click();
+    await ed(page, '.nfe-tree .nfe-row[data-id]').first().waitFor();
+  }
+
+  await checkIncluded(page, own, versions, texts);
 
   await browser.close();
   console.log('\n' + passes + ' passed, ' + failures + ' failed');

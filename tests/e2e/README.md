@@ -23,7 +23,15 @@ of its other language versions, and clicks through what an editor does there:
 - for some assigned pairs: **Remove link** (both elements then stand on their
   own, also after the view is loaded again), **Assign element** (offers
   exactly the free elements of the same type), choose the element, **Assign**
-  (the pair stands side by side again).
+  (the pair stands side by side again);
+- included elements (shown by an element of an article through
+  `{{insert_content::…}}`, stored on another page): listed in the structure
+  after the element that includes them, selectable on the page, duplicating
+  refused with the page they are stored on; in the view **Languages** under
+  that element, marked "included", with the counterpart from the version of
+  their own page (paired by the view); the translation window opens with
+  their own pages and is refused with the pages compared. Elements the layout
+  includes (header, footer, a popup) are not among them.
 
 Pairs the test did not assign again are restored through the API at the end,
 so the links of the installation are as before. Only the element named in
@@ -43,6 +51,7 @@ prints one line per check (`PASS` / `FAIL`) and exits with 1 when one failed.
 | `NFE_ADMIN_USER`, `NFE_ADMIN_PASSWORD` | `admin`, – | Back-end user with the switches of the extension |
 | `NFE_PAIRS` | `2` | How many assigned pairs to remove and assign again per comparison |
 | `NFE_EMPTY_ELEMENT` | – | ID of an element without content that the test may delete in the view |
+| `NFE_INCLUDED` | `0` | How many included elements the page must show at least (sample `de/angebot`: 3, after `sample-included.sql`) |
 | `NFE_PLAYWRIGHT` | `playwright` | Name or path of the Playwright package |
 
 The installation needs language versions linked with changelanguage, a

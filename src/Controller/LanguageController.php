@@ -12,6 +12,7 @@ use Contao\PageModel;
 use Doctrine\DBAL\Connection;
 use Neo\BasicBundle\Translation\TranslationException;
 use Neo\FrontendEditorBundle\Content\FileMeta;
+use Neo\FrontendEditorBundle\Content\IncludedElements;
 use Neo\FrontendEditorBundle\Content\StructureEditor;
 use Neo\FrontendEditorBundle\Content\WriteStatus;
 use Neo\FrontendEditorBundle\Language\Comparison;
@@ -73,6 +74,7 @@ final class LanguageController
         private readonly ContaoCsrfTokenManager $tokenManager,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
+        private readonly IncludedElements $included,
         #[Autowire('%contao.csrf_token_name%')]
         private readonly string $tokenName,
     ) {
@@ -110,6 +112,9 @@ final class LanguageController
         }
 
         $posts = $this->postsToCompare((string) $request->query->get('posts', ''), $main['id'], $id, $target);
+        // Elements the open page shows from somewhere else (IncludedElements), as the editor found them on the page.
+        $hosts = IncludedElements::parse((string) $request->query->get('included', ''));
+        $included = [] === $hosts ? [] : $this->included->byHost($hosts, $id);
 
         // Versions made before the editor: pair their elements with those of the main language once, as "Link"
         // would, where the user may link them (ElementPairing), also in elements and posts.
@@ -133,12 +138,46 @@ final class LanguageController
                     }
                 }
             }
+
+            $this->pairIncluded($included, [(string) PageModel::findWithDetails($id)?->language, (string) PageModel::findWithDetails($target)?->language], $mayLink);
         }
 
         return $this->json(['success' => true] + $this->comparison->build($id, $target, $main['id'], array_map(
             static fn (array $post): array => ['table' => $post['table'], 'left' => $post['left'], 'right' => $post['right']],
             $posts,
-        )));
+        ), $included));
+    }
+
+    /**
+     * The pages included elements are stored on, paired with their versions
+     * in the two languages compared, as the page compared is (ElementPairing,
+     * once per pair of pages): so an included element finds its counterpart,
+     * which is stored on the version of its own page.
+     *
+     * @param array<int, list<array<string, mixed>>> $included host => rows (IncludedElements::byHost())
+     * @param list<string>                            $languages
+     * @param callable(array<string, mixed>): bool    $mayLink
+     */
+    private function pairIncluded(array $included, array $languages, callable $mayLink): void
+    {
+        $pages = [];
+
+        foreach ($included as $rows) {
+            foreach ($rows as $row) {
+                $pages[$this->places->pageOf($row)] = true;
+            }
+        }
+
+        foreach (array_keys($pages) as $page) {
+            $versions = $this->versions->versions($page);
+            $main = array_values(array_filter($versions, static fn (array $version): bool => $version['main']))[0] ?? null;
+
+            foreach ($versions as $version) {
+                if (null !== $main && !$version['main'] && \in_array($version['language'], $languages, true)) {
+                    $this->pairing->pair($main['id'], $version['id'], $version['language'], $mayLink);
+                }
+            }
+        }
     }
 
     /**

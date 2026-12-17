@@ -26,8 +26,15 @@ use Neo\FrontendEditorBundle\Security\ElementAccess;
  * elements in it, one level deeper ("depth"). Elements of the other language
  * without a counterpart follow at the end of their container; nothing is
  * moved. The posts shown on the page (news, events …) follow as groups of
- * their own. Either side may be the main language, or neither (two versions:
- * their elements are counterparts through the main language).
+ * their own. Elements the open page shows from somewhere else (included
+ * through an insert tag, IncludedElements) follow the element that shows
+ * them, one level deeper, each with its counterpart in the other language
+ * wherever that is stored (only those an element of the page shows: header,
+ * footer and other parts of the layout stay as they are). They name where they
+ * are stored ("included") and the pages their translations are made between
+ * ("pages"), and are never copied ("adopt" null): the other page would not
+ * show the copy. Either side may be the main language, or neither (two
+ * versions: their elements are counterparts through the main language).
  *
  * States: current (translated or confirmed since the last change of the
  * element of the main language), outdated (that element changed since),
@@ -67,16 +74,19 @@ final class Comparison
         private readonly ElementAccess $access,
         private readonly PostTypes $postTypes,
         private readonly ElementPreview $previews,
+        private readonly ElementPlaces $places,
     ) {
     }
 
     /**
-     * @param list<array{table: string, left: int|null, right: int|null}> $posts posts shown on the page: the post on the
-     *                                                                           left page and on the right page
+     * @param list<array{table: string, left: int|null, right: int|null}> $posts    posts shown on the page: the post on the
+     *                                                                              left page and on the right page
+     * @param array<int, list<array<string, mixed>>>                      $included elements the left page shows from
+     *                                                                              somewhere else, by host (IncludedElements)
      *
      * @return array<string, mixed>
      */
-    public function build(int $leftPageId, int $rightPageId, int $mainPageId, array $posts = []): array
+    public function build(int $leftPageId, int $rightPageId, int $mainPageId, array $posts = [], array $included = []): array
     {
         $this->framework->initialize();
         Controller::loadDataContainer('tl_content');
@@ -95,10 +105,16 @@ final class Comparison
             $rightTree += null !== $post['right'] ? $this->tree($post['table'], [$post['right']]) : [];
         }
 
-        $leftById = $this->byId($leftTree);
-        $rightById = $this->byId($rightTree);
+        foreach ($included as $host => $rows) {
+            $leftTree['included:'.$host] = $rows;
+            $leftTree += $this->tree('tl_content', array_map(static fn (array $row): int => (int) $row['id'], $rows));
+        }
+
         $mainSide = $leftPageId === $mainPageId ? 'left' : ($rightPageId === $mainPageId ? 'right' : null);
+        $leftById = $this->byId($leftTree);
         $leftHubs = $this->counterparts->hubs(array_keys($leftById), 'left' === $mainSide);
+        $rightTree += $this->includedCounterparts($included, $leftHubs, $this->byId($rightTree), 'right' === $mainSide, (string) $rightPage?->language);
+        $rightById = $this->byId($rightTree);
         $rightHubs = $this->counterparts->hubs(array_keys($rightById), 'right' === $mainSide);
         $rightByHub = [];
 
@@ -169,14 +185,18 @@ final class Comparison
     /**
      * The rows of one pair of containers ($ptable/$leftPid on the left,
      * $ptable/$rightPid on the right; null: none), each followed by the rows
-     * of the elements in it.
+     * of the elements in it and of those it shows from somewhere else.
+     * $included: rows of included elements (ptable "included", keyed by the
+     * host on both sides) and of the elements in them.
      *
      * @return list<array<string, mixed>>
      */
-    private function rows(string $ptable, int|null $leftPid, int|null $rightPid, int $depth): array
+    private function rows(string $ptable, int|null $leftPid, int|null $rightPid, int $depth, bool $included = false): array
     {
         $rows = [];
         $mainSide = $this->run['mainSide'];
+        $included = $included || 'included' === $ptable;
+        $top = 'included' === $ptable;
 
         foreach (null !== $leftPid ? $this->run['left'][$ptable.':'.$leftPid] ?? [] : [] as $left) {
             $hub = $this->run['leftHubs'][(int) $left['id']] ?? null;
@@ -195,8 +215,8 @@ final class Comparison
             [$from, $to] = 'left' === $into ? [$right, $left] : [$left, $right];
 
             $rows[] = [
-                'left' => $this->element($left, 'left'),
-                'right' => null !== $right ? $this->element($right, 'right') : null,
+                'left' => $this->element($left, 'left', $top),
+                'right' => null !== $right ? $this->element($right, 'right', $top) : null,
                 'hub' => $hub,
                 'link' => null !== $right && null !== $link ? (int) $link['id'] : null,
                 'into' => $into,
@@ -210,11 +230,17 @@ final class Comparison
                 'depth' => $depth,
                 'leftParent' => $leftPid,
                 'rightParent' => $rightPid,
-                'adopt' => null === $right ? $this->adoption($left, 'left', $hub, $rightPid) : null,
+                'adopt' => null === $right && !$included ? $this->adoption($left, 'left', $hub, $rightPid) : null,
+                ...($included ? $this->stored($left, $right) : []),
             ];
 
             if ($depth < self::MAX_DEPTH) {
-                array_push($rows, ...$this->rows('tl_content', (int) $left['id'], null !== $right ? (int) $right['id'] : null, $depth + 1));
+                array_push($rows, ...$this->rows('tl_content', (int) $left['id'], null !== $right ? (int) $right['id'] : null, $depth + 1, $included));
+
+                // What this element shows from somewhere else.
+                if (isset($this->run['left']['included:'.(int) $left['id']])) {
+                    array_push($rows, ...$this->rows('included', (int) $left['id'], (int) $left['id'], $depth + 1));
+                }
             }
         }
 
@@ -227,7 +253,7 @@ final class Comparison
             $hub = $this->run['rightHubs'][(int) $right['id']] ?? null;
             $rows[] = [
                 'left' => null,
-                'right' => $this->element($right, 'right'),
+                'right' => $this->element($right, 'right', $top),
                 'hub' => $hub,
                 'link' => null,
                 'into' => 'right' === $mainSide ? 'left' : 'right',
@@ -236,12 +262,13 @@ final class Comparison
                 'depth' => $depth,
                 'leftParent' => $leftPid,
                 'rightParent' => $rightPid,
-                'adopt' => $this->adoption($right, 'right', $hub, $leftPid),
+                'adopt' => $included ? null : $this->adoption($right, 'right', $hub, $leftPid),
+                ...($included ? $this->stored(null, $right) : []),
             ];
 
             // The elements in it have no container on the left yet either.
             if ($depth < self::MAX_DEPTH) {
-                array_push($rows, ...$this->rows('tl_content', null, (int) $right['id'], $depth + 1));
+                array_push($rows, ...$this->rows('tl_content', null, (int) $right['id'], $depth + 1, $included));
             }
         }
 
@@ -289,9 +316,15 @@ final class Comparison
      *
      * @return array<string, mixed>
      */
-    private function element(array $row, string $side): array
+    private function element(array $row, string $side, bool $included = false): array
     {
         $data = $this->structure->element($row, $this->run['languages'][$side]);
+
+        // An included element stays where it is stored: deleting it here would leave the page that shows it without it.
+        if ($included) {
+            $data = ['canMove' => false, 'canCopy' => false, 'canToggle' => false, 'canDelete' => false] + $data;
+        }
+
         $preview = $this->previews->of($row);
         $data['preview'] = $preview;
         $data['empty'] = null === $preview
@@ -313,6 +346,101 @@ final class Comparison
         }
 
         return '' !== trim(str_replace(["\u{a0}", '&nbsp;'], ' ', $value));
+    }
+
+    /**
+     * The counterparts of the included elements in the other language,
+     * wherever they are stored, keyed by the host of the element on the left
+     * ("included:host"), with the elements in them: the element of the main
+     * language they belong to, or its version in that language.
+     *
+     * @param array<int, list<array<string, mixed>>> $included  host => rows of the left side
+     * @param array<int, int>                         $leftHubs  element of the left side => element of the main language
+     * @param array<int, array<string, mixed>>        $rightById elements already on the right side
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function includedCounterparts(array $included, array $leftHubs, array $rightById, bool $rightIsMain, string $rightLanguage): array
+    {
+        $hubs = [];
+
+        foreach ($included as $rows) {
+            foreach ($rows as $row) {
+                if (null !== ($hub = $leftHubs[(int) $row['id']] ?? null)) {
+                    $hubs[] = $hub;
+                }
+            }
+        }
+
+        if ([] === $hubs) {
+            return [];
+        }
+
+        $inLanguage = [];
+
+        foreach ($rightIsMain ? [] : $this->links->ofMains(array_values(array_unique($hubs))) as $main => $links) {
+            foreach ($links as $link) {
+                if ((string) $link['language'] === $rightLanguage) {
+                    $inLanguage[(int) $main] = (int) $link['element'];
+                }
+            }
+        }
+
+        $tree = [];
+
+        foreach ($included as $host => $rows) {
+            $ids = [];
+
+            foreach ($rows as $row) {
+                $hub = $leftHubs[(int) $row['id']] ?? null;
+                $id = null === $hub ? null : ($rightIsMain ? $hub : $inLanguage[$hub] ?? null);
+
+                if (null !== $id && !isset($rightById[$id])) {
+                    $ids[] = $id;
+                }
+            }
+
+            if ([] === $ids) {
+                continue;
+            }
+
+            $found = [];
+
+            foreach ($this->db->fetchAllAssociative('SELECT * FROM tl_content WHERE id IN (?) AND tstamp > 0', [$ids], [ArrayParameterType::INTEGER]) as $row) {
+                $found[(int) $row['id']] = $row;
+            }
+
+            $tree['included:'.$host] = array_values(array_filter(array_map(static fn (int $id): array|null => $found[$id] ?? null, $ids)));
+            $tree += $this->tree('tl_content', array_keys($found));
+        }
+
+        return $tree;
+    }
+
+    /**
+     * Where the elements of a row of included elements are stored, and the
+     * pages their translations are made between (the translation window
+     * finds an element on its own page).
+     *
+     * @param array<string, mixed>|null $left
+     * @param array<string, mixed>|null $right
+     *
+     * @return array{included: array{page: string, pageId: int, article: string}, pages: array{left: int|null, right: int|null}}
+     */
+    private function stored(array|null $left, array|null $right): array
+    {
+        $row = $left ?? $right;
+        $pageId = $this->places->pageOf($row);
+        $top = $this->places->top($row);
+        $article = 'tl_article' === ($top['ptable'] ?? null) ? (int) $top['pid'] : 0;
+
+        $this->run['titles']['p'.$pageId] ??= (string) $this->db->fetchOne('SELECT title FROM tl_page WHERE id = ?', [$pageId]);
+        $this->run['titles']['a'.$article] ??= $article > 0 ? (string) $this->db->fetchOne('SELECT title FROM tl_article WHERE id = ?', [$article]) : '';
+
+        return [
+            'included' => ['page' => $this->run['titles']['p'.$pageId], 'pageId' => $pageId, 'article' => $this->run['titles']['a'.$article]],
+            'pages' => ['left' => null !== $left ? $this->places->pageOf($left) : null, 'right' => null !== $right ? $this->places->pageOf($right) : null],
+        ];
     }
 
     /**

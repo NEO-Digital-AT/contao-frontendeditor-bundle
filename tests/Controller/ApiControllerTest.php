@@ -10,6 +10,7 @@ use Neo\FrontendEditorBundle\Content\RelatedRecords;
 use Neo\FrontendEditorBundle\Posts\PostTypes;
 use Neo\FrontendEditorBundle\Backend\BackendStyles;
 use Neo\FrontendEditorBundle\Content\PageStructure;
+use Neo\FrontendEditorBundle\Content\IncludedElements;
 use Neo\FrontendEditorBundle\Content\SourceMap\TextSources;
 use Neo\FrontendEditorBundle\Controller\ApiController;
 use Neo\FrontendEditorBundle\Language\ElementLinks;
@@ -228,6 +229,7 @@ final class ApiControllerTest extends TestCase
             $insertTags,
             new ElementPlaces($this->db, $framework, Unused::instance(LanguageVersions::class), new ElementLinks($this->db)),
             new PostTypes($framework, $security, $this->db),
+            new IncludedElements($this->db, $security, new ElementPlaces($this->db, $framework, Unused::instance(LanguageVersions::class), new ElementLinks($this->db))),
             self::$tokenName,
         );
     }

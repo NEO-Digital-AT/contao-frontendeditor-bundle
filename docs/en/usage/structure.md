@@ -1,9 +1,9 @@
 ---
 title: Changing the structure
-summary: Inserting, moving, duplicating, hiding and deleting elements, creating articles, elements inside an accordion, slider or element group.
+summary: Inserting, moving, duplicating, hiding and deleting elements, creating articles, elements inside an accordion, slider or element group, included elements.
 audience: users
 language: en
-updated: 2026-11-14
+updated: 2026-12-17
 ---
 
 # Changing the structure
@@ -76,6 +76,28 @@ as a group of their own, directly after the article: **Elements in: Accordion
 - Sections of a closed accordion are not visible on the page; reach them through
   the sidebar.
 
+## Included elements
+
+Some pages show elements stored on another page: a module, its template or a
+text includes them with an insert tag (`{{insert_content::…}}`), for example
+boxes kept on a hidden page and chosen per language with `{{iflng::…}}`. When
+the including element is in an article of the page, the sidebar lists the
+included elements as a group of their own after it: **Included in Module: … ·
+stored on "…"**.
+
+![The group "Included in Module: Drei Vorteile · stored on "Blocks"" in the sidebar (frame 1) and the selected element on the page (frame 2).](bilder/included-elements.png)
+
+- Select and edit them on the page as any other element: headline, text, image
+  and **All fields**. The change applies wherever the element appears; the
+  editor says so when you edit it.
+- Duplicate, move, hide and delete are off: the element belongs to the page it
+  is stored on. Its menu names that page.
+- The editor stays with the content of the articles. It does not edit what the
+  page layout includes (header, footer, a popup), nor texts written into the
+  template of a module.
+- Language versions of included elements: see
+  [Languages](languages.md#included-elements).
+
 ## Common problems
 
 | What you see | Why | What to do |
@@ -84,3 +106,5 @@ as a group of their own, directly after the article: **Elements in: Accordion
 | The element type you need is not offered | It is not among the element types allowed for your group, or it may not be placed inside this element | Ask your administrator. |
 | An element cannot be moved to another place | Elements move only within the articles of the page or within their own accordion, slider or group | Duplicate it at the new place and delete the old one. |
 | A deleted element should come back | – | Back end → **Restore**. |
+| A part of the page cannot be selected | It belongs to the page layout (header, footer, popup) or is written into the template of a module | Change it in the back end (layout, module or template). |
+| An included element cannot be deleted or moved | It is stored on another page | Change it there; its menu names the page. |

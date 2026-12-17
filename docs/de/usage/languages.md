@@ -417,6 +417,27 @@ und später hinzugekommene Elemente werden übernommen oder von Hand zugeordnet.
 Stimmt eine automatische Zuordnung nicht, lösen Sie sie und ordnen das richtige
 Element zu.
 
+## Eingebundene Elemente
+
+Elemente, die ein Element eines Artikels von einer anderen Seite einbindet
+(siehe [Struktur ändern](structure.md#eingebundene-elemente)), stehen unter
+diesem Element, eine Ebene tiefer und mit dem Hinweis **eingebunden**. Ihr
+Gegenstück ist das Element der anderen Sprache auf der Sprachversion der Seite,
+auf der sie gespeichert sind: Bindet ein Modul je Sprache die Kästen einer
+versteckten Seite ein (deutsch „Bausteine“, englisch „Blocks“, die beiden mit
+changelanguage verknüpft), steht der deutsche Kasten neben dem englischen. Beim
+ersten Vergleich ordnet der Editor die Elemente dieser Seiten zu wie die der
+Seite selbst (siehe [Automatisch zugeordnet](#automatisch-zugeordnet)).
+
+![Das Modul „Drei Vorteile“ in beiden Sprachen (Rahmen 1), darunter seine eingebundenen Elemente mit dem Hinweis „eingebunden“ (Rahmen 2) und dem Gegenstück der anderen Sprache (Rahmen 3).](bilder/languages-included.png)
+
+- Das Übersetzungsfenster, der Stand und **Ganze Seite übersetzen** arbeiten
+  wie bei den Elementen der Seite; übersetzt wird zwischen den Seiten, auf denen
+  die Elemente gespeichert sind.
+- **Element zuordnen** und **Element übernehmen** gibt es hier nicht: Fehlt das
+  Gegenstück, öffnet der Knopf die Seite, auf der das Element gespeichert ist;
+  dort wird es zugeordnet oder übernommen.
+
 ## Beiträge
 
 Die Elemente einer Nachricht, eines Events oder eines gleich gebauten Beitrags
@@ -508,6 +529,7 @@ sich übersetzt wird, das Icon **Übersetzen**.
 | **Element zuordnen** fehlt an einer Karte | In der anderen Sprache gibt es auf dieser Seite kein freies Element vom gleichen Typ, oder Sie dürfen das Element der Sprachversion nicht ändern | Eine falsche Zuordnung lösen oder das Element übernehmen; sonst beim Administrator nachfragen. |
 | „Nur Elemente vom gleichen Typ lassen sich zuordnen.“ | Die beiden Elemente haben verschiedene Typen | Ein Element vom gleichen Typ wählen oder das Element übernehmen. |
 | „Eines der Elemente ist schon einem anderen Element zugeordnet …“ | Das Element gehört schon zu einem anderen Paar | Diese Verknüpfung zuerst lösen, dann neu zuordnen. |
+| Ein eingebundenes Element steht als **fehlt** da | Die Seite, auf der es gespeichert ist, hat keine verknüpfte Sprachversion, oder dort fehlt das Element | Die Seiten mit changelanguage verknüpfen (Administrator), dann auf der Seite des Elements zuordnen oder übernehmen. |
 | „Keines der beiden Elemente ist einem Element der Hauptsprache zugeordnet …“ | Zwei Sprachversionen verbindet der Editor über das Element der Hauptsprache | Eines der beiden zuerst auf der Seite der Hauptsprache zuordnen oder übernehmen. |
 | Zwei Artikel stehen nebeneinander, die nicht zusammengehören | Sie enthalten zu wenig, um sie zu unterscheiden (etwa nur je einen Text) | Die Artikel im Backend mit changelanguage verknüpfen; der Editor folgt dann dieser Verknüpfung. |
 | Eine Sprachversion wird nicht angeboten | Sie haben keinen Zugriff auf die Seiten dieser Sprache | Beim Administrator nachfragen. |

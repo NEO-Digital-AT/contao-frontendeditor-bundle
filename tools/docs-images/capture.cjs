@@ -361,6 +361,26 @@ const shots = {
       neoAnnotate.frame(el, { number: 1, padding: 0 });`);
     await shot(s, docs + 'usage/bilder/nested-elements.png');
   },
+  // Elements the module "Drei Vorteile" includes from the page "Bausteine" (sample-included.sql): their group in the
+  // structure after the module, one of them selected on the page.
+  'included-elements': async (s) => {
+    const id = await s.page.evaluate((label) => {
+      const R = document.querySelector('nfe-editor').shadowRoot;
+      const group = [...R.querySelectorAll('.nfe-article--nested')].find((n) => n.textContent.trim().startsWith(label))?.parentElement;
+      return Number(group?.querySelector('.nfe-row[data-id]')?.dataset.id || 0);
+    }, t('included_short'));
+    await ed(s, '.nfe-tree .nfe-row[data-id="' + id + '"]').click();
+    await s.page.waitForTimeout(800);
+    await rest(s);
+    await mark(s, `
+      const group = [...R.querySelectorAll('.nfe-article--nested')].find((n) => n.textContent.trim().startsWith(A.label)).parentElement;
+      let list = group.parentElement;
+      while (list && !(list.scrollHeight > list.clientHeight && /auto|scroll/.test(getComputedStyle(list).overflowY))) list = list.parentElement;
+      if (list) list.scrollTop += group.getBoundingClientRect().top - list.getBoundingClientRect().top - 8;
+      neoAnnotate.frame(V(group), { number: 1, padding: 0 });
+      neoAnnotate.frame(F(P.querySelector('.nfe-frame:not(.nfe-frame--hover)')), { number: 2, padding: 0 });`, { label: t('included_short') });
+    await shot(s, docs + 'usage/bilder/included-elements.png');
+  },
   'page-bar': async (s) => {
     await mark(s, `
       neoAnnotate.frame(R.querySelector('.nfe-pagebar .nfe-state'), { number: 1 });
@@ -456,6 +476,33 @@ const shots = {
     } finally {
       restore();
     }
+  },
+  // The included elements under the module that shows them, each with its counterpart from the version of the page
+  // they are stored on.
+  'languages-included': async (s) => {
+    await openLanguages(s);
+    await s.page.evaluate((chip) => {
+      const R = document.querySelector('nfe-editor').shadowRoot;
+      const rows = [...R.querySelectorAll('.nfe-cmp__row')];
+      const at = rows.findIndex((row) => [...row.querySelectorAll('.nfe-chip')].some((c) => c.textContent.trim() === chip));
+      const host = rows[at - 1] || rows[at];
+      let list = host.parentElement;
+      while (list && !(list.scrollHeight > list.clientHeight && /auto|scroll/.test(getComputedStyle(list).overflowY))) list = list.parentElement;
+      // Below the column heads that stay at the top of the list.
+      const heads = list ? [...list.querySelectorAll('*')].filter((n) => getComputedStyle(n).position === 'sticky').map((n) => n.getBoundingClientRect().bottom) : [];
+      const top = Math.max(list ? list.getBoundingClientRect().top : 0, ...heads);
+      if (list) list.scrollTop += host.getBoundingClientRect().top - top - 12;
+    }, t('included_chip'));
+    await rest(s);
+    await mark(s, `
+      const rows = [...R.querySelectorAll('.nfe-cmp__row')];
+      const included = rows.filter((row) => [...row.querySelectorAll('.nfe-chip')].some((c) => c.textContent.trim() === A.chip));
+      const first = included[0];
+      const host = rows[rows.indexOf(first) - 1];
+      if (host) neoAnnotate.frame(V(host), { number: 1, padding: 0 });
+      neoAnnotate.frame([...first.children[0].querySelectorAll('.nfe-chip')].find((c) => c.textContent.trim() === A.chip), { number: 2 });
+      neoAnnotate.frame(V(first.children[1]), { number: 3, padding: 0 });`, { chip: t('included_chip') });
+    await shot(s, docs + 'usage/bilder/languages-included.png');
   },
   // An element without content in the version: marked "empty", with "Delete" at hand. Removed afterwards.
   'languages-empty': async (s) => {

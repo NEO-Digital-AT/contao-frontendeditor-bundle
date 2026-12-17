@@ -744,10 +744,13 @@
     const isPost = (group) => group?.kind === 'post';
     // Elements in an element (accordion, slider, element group …) form a group of their own.
     const isNested = (group) => group?.kind === 'nested';
+    // Elements the page shows from somewhere else (an insert tag in a template, a module or a text): a group of their
+    // own after the element that shows them (parentId), or at the end for the layout (no element shows them).
+    const isIncluded = (group) => group?.kind === 'included';
     const groupById = (id) => (state.structure?.articles || []).find((group) => String(group.id) === String(id)) || null;
     const topOf = (group) => (isPost(group) ? { parent: group.postId } : isNested(group) ? { parent: group.parentId } : { article: group.id });
     // Elements move within the articles of the page, within one post, or within the element that contains them.
-    const sameContainer = (a, b) => Boolean(a && b) && (isPost(a) || isPost(b) || isNested(a) || isNested(b) ? a === b : true);
+    const sameContainer = (a, b) => Boolean(a && b) && (isPost(a) || isPost(b) || isNested(a) || isNested(b) || isIncluded(a) || isIncluded(b) ? a === b : true);
 
     // ------------------------------------------------------------------ the closed areas: view and page
 
@@ -2386,7 +2389,9 @@
         const article = articleOf(id);
         const list = article ? article.elements : [];
         const index = list.findIndex((element) => element.id === id);
-        const denied = (allowed) => (allowed ? {} : { disabled: true, reason: t('no_permission') });
+        // An included element stays where it is stored: it is moved, copied, hidden or deleted there.
+        const fixed = data.included ? { disabled: true, reason: t('included_fixed', { page: data.included.page }) } : null;
+        const denied = (allowed) => (allowed ? {} : fixed || { disabled: true, reason: t('no_permission') });
         const items = [];
 
         if (inlineTargets(id, data).length && data.canUpdate) {
@@ -3462,6 +3467,9 @@
         } else if (targets.some((target) => target.source?.included)) {
             // "Include element": the original is changed, on every page that shows it.
             showToast(t('included_everywhere'), null, 'note');
+        } else if (state.editing.id && elementData(state.editing.id)?.included) {
+            // Shown here by an insert tag: stored on another page, changed wherever it appears.
+            showToast(t('included_edit', { page: elementData(state.editing.id).included.page }), null, 'note');
         }
 
         showEditedPart();
@@ -6433,9 +6441,15 @@
 
         // The posts shown on the page (the reader of a news, an event …) are compared as well.
         const posts = (state.structure?.articles || []).filter(isPost).map((group) => group.table + ':' + group.postId);
+        // So are the elements it shows from somewhere else, after the element that shows them.
+        const included = (state.structure?.articles || []).filter(isIncluded).flatMap((group) => group.elements.map((element) => element.id + '.' + (group.parentId || 0)));
+        const query = [
+            posts.length ? 'posts=' + encodeURIComponent(posts.join(',')) : '',
+            included.length ? 'included=' + encodeURIComponent(included.join(',')) : '',
+        ].filter(Boolean).join('&');
 
         try {
-            state.lang.data = await api('/languages/' + config.page + '/' + state.lang.target + (posts.length ? '?posts=' + encodeURIComponent(posts.join(',')) : ''));
+            state.lang.data = await api('/languages/' + config.page + '/' + state.lang.target + (query ? '?' + query : ''));
         } catch (error) {
             showToast(error.status ? error.message : t('save_failed'));
         }
@@ -6451,6 +6465,8 @@
     // The rows of all groups, and the side the translations of a row go into and come from.
     const langRows = () => (state.lang?.data?.groups || []).flatMap((group) => group.rows.map((row) => ({ row, group })));
     const otherSide = (side) => (side === 'left' ? 'right' : 'left');
+    // The page an element of a row is translated on: its own page for an included element, otherwise the page compared.
+    const rowPage = (row, side) => row.pages?.[side] || state.lang.data[side].id;
 
     // Proposals of "Translate whole page" that are not saved, before another language, leaving the view or loading the
     // page again: Save (apply all), Discard or Cancel (stay). True: go on.
@@ -6496,6 +6512,15 @@
         state.lang = null;
         renderPanel();
         panel.querySelector('[data-action="languages"]')?.focus();
+
+        // The view links elements on its own (ElementPairing): the states of the structure are loaded again.
+        try {
+            await loadStructure();
+            renderStructure();
+            showHover();
+        } catch (e) {
+            // The states shown stay until the page loads again.
+        }
     }
 
     function renderLanguages() {
@@ -6740,6 +6765,7 @@
                 h('span', { class: 'nfe-card__type', text: element.typeLabel }),
                 element.invisible ? h('span', { class: 'nfe-chip', text: t('hidden') }) : null,
                 element.empty ? chip('empty') : null,
+                row.included ? h('span', { class: 'nfe-chip', title: t('stored_on', { page: row.included.page }), text: t('included_chip') }) : null,
                 status ? chip(status) : null,
                 !row[otherSide(side)] && side === 'right' ? chip('unlinked') : null,
             ]),
@@ -6787,7 +6813,7 @@
 
         // The side translated into: the window "Translate", "mark as current".
         if (other && side === row.into && row.hub) {
-            last.push(button(t('tr_window'), { icon: 'translate', className: outdated ? 'nfe-button--primary' : '', onclick: () => openTranslation(row.hub, data[row.into].id, null, data[otherSide(row.into)].id) }));
+            last.push(button(t('tr_window'), { icon: 'translate', className: outdated ? 'nfe-button--primary' : '', onclick: () => openTranslation(row.hub, rowPage(row, row.into), null, rowPage(row, otherSide(row.into))) }));
 
             if (outdated) {
                 more.push({ label: t('mark_current'), icon: 'ok', action: () => rowCall('/element/' + element.id + '/synced', {}) });
@@ -6850,7 +6876,7 @@
     // Elements of the other language that an element of the open page can be linked to: of the same type, belonging to
     // no element of the open page yet; anywhere on the page.
     function rightCandidates(row) {
-        return langRows().filter(({ row: other }) => !other.left && other.right
+        return langRows().filter(({ row: other }) => !other.left && other.right && !other.included && !row.included
             && other.right.type === row.left.type
             && mayLink(row.left, other.right, row.hub, other.hub))
             .map(({ row: other, group }) => ({ element: other.right, group: group.right, left: row.left, right: other.right }));
@@ -6858,7 +6884,7 @@
 
     // The other way round: elements of the open page without a counterpart, for an element of the other language.
     function leftCandidates(row) {
-        return langRows().filter(({ row: other }) => other.left && !other.right
+        return langRows().filter(({ row: other }) => other.left && !other.right && !other.included && !row.included
             && other.left.type === row.right.type
             && mayLink(other.left, row.right, other.hub, row.hub))
             .map(({ row: other, group }) => ({ element: other.left, group: group.left, left: other.left, right: row.right }));
@@ -6883,10 +6909,16 @@
 
         titleActions(actions);
 
+        // An included element is assigned on the page it is stored on, where its counterpart can be chosen.
+        if (row.included) {
+            actions.replaceChildren(button(t('open_stored_page', { page: row.included.page }), { icon: 'page', onclick: () => goToPreview('page=' + row.included.pageId) }));
+        }
+
         return h('div', { class: 'nfe-card nfe-card--empty' }, [
             h('div', { class: 'nfe-card__head' }, [langTag('right'), chip('missing')]),
             h('p', { text: t('missing_in', { language: data.right.name }) }),
-            candidates.length ? null : h('p', { class: 'nfe-card__note', text: t('assign_none', { language: data.right.name, type: row.left.typeLabel }) }),
+            row.included ? h('p', { class: 'nfe-card__note', text: t('included_assign_there', { page: row.included.page }) }) : null,
+            candidates.length || row.included ? null : h('p', { class: 'nfe-card__note', text: t('assign_none', { language: data.right.name, type: row.left.typeLabel }) }),
             parentMissing ? h('p', { text: t('parent_missing', { language: data.right.name }) }) : null,
             actions,
         ]);
@@ -7008,7 +7040,8 @@
     async function afterLanguageChange(savedId = null, page = null) {
         await reloadLanguages();
 
-        if (page === config.page) {
+        // Also an element the page shows from another page (included).
+        if (page === config.page || (savedId && elementData(savedId)?.included)) {
             await loadStructure();
 
             if (savedId) {
@@ -7072,8 +7105,8 @@
 
         await whileAction('lang-translate-page', async () => {
             for (const row of rows) {
-                const page = data[row.into].id;
-                const source = data[otherSide(row.into)].id;
+                const page = rowPage(row, row.into);
+                const source = rowPage(row, otherSide(row.into));
 
                 lang.progress.current = row[row.into].id;
                 renderLanguages();
@@ -9847,7 +9880,7 @@
         const items = [
             editions().pages ? crumb('pagemounts', t('all_pages'), openPageTree) : null,
             crumb('page', page.title, current ? toPage : null),
-            article ? crumb('article', isPost(article) ? t('post_content') : (isNested(article) ? article.typeLabel : t('article', { title: article.title })), toArticle) : null,
+            article ? crumb('article', isPost(article) ? t('post_content') : (isIncluded(article) ? t('included_short') : (isNested(article) ? article.typeLabel : t('article', { title: article.title }))), toArticle) : null,
             element ? crumb(null, element.typeLabel, null) : null,
         ].filter(Boolean);
 
@@ -9935,15 +9968,17 @@
 
             const label = isPost(article)
                 ? t('post_content')
-                : isNested(article)
-                    ? (article.title ? t('nested_content', { type: article.typeLabel, title: article.title }) : t('nested_content_untitled', { type: article.typeLabel }))
-                    : t('article', { title: article.title });
+                : isIncluded(article)
+                    ? includedLabel(article)
+                    : isNested(article)
+                        ? (article.title ? t('nested_content', { type: article.typeLabel, title: article.title }) : t('nested_content_untitled', { type: article.typeLabel }))
+                        : t('article', { title: article.title });
             const previous = state.structure.articles[state.structure.articles.indexOf(article) - 1];
 
             tree.append(h('li', { role: 'none' }, [
                 // On the page of a post, the page's own articles come below, under the name of the page.
                 previous && isPost(previous) && !isPost(article) ? h('p', { class: 'nfe-section-title', text: t('page', { page: state.structure.page.title }) }) : null,
-                h('div', { class: 'nfe-article' + (isNested(article) ? ' nfe-article--nested' : ''), 'data-article': article.id, text: label }),
+                h('div', { class: 'nfe-article' + (isNested(article) || isIncluded(article) ? ' nfe-article--nested' : ''), 'data-article': article.id, text: label }),
                 h('ul', { role: 'group', 'aria-label': label }, items),
             ]));
         }
@@ -10298,7 +10333,92 @@
             }
         }
 
+        // Elements the page shows from somewhere else: marked like its own, edited where they are shown.
+        const known = new Set(data.articles.flatMap((article) => article.elements.map((element) => element.id)));
+        const included = includedOnPage(known);
+
+        if (included.length) {
+            try {
+                const result = await api('/page/' + config.page + '/included?ids=' + included.map(({ id, host }) => id + '.' + host).join(','));
+
+                data.articles = placeIncluded(data.articles, result.groups || []);
+            } catch (e) {
+                // The page's own structure is enough to work with.
+            }
+        }
+
         state.structure = data;
+    }
+
+    // The marked elements of the page that are not among $known, in the order of the page, each with its host: the
+    // innermost known element around it. Only content: what the layout includes (header, footer) has no host and
+    // stays as it is.
+    function includedOnPage(known) {
+        const ranges = [...findRanges().entries()]
+            .map(([id, range]) => ({ id, ...range }))
+            .sort((a, b) => (a.start === b.start ? 0 : (a.start.compareDocumentPosition(b.start) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)));
+        const inside = (outer, node) => (outer.start.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) && (node.compareDocumentPosition(outer.end) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const hosts = ranges.filter((range) => known.has(range.id));
+
+        return ranges.filter((range) => !known.has(range.id)).map((range) => {
+            const around = hosts.filter((host) => inside(host, range.start));
+
+            return { id: range.id, host: around.length ? around[around.length - 1].id : 0 };
+        }).filter((entry) => entry.host).slice(0, 300);
+    }
+
+    // The groups of included elements (each followed by the groups of elements in its elements) after the group that
+    // holds the element showing them.
+    function placeIncluded(articles, groups) {
+        const chunks = [];
+
+        for (const group of groups) {
+            if (isIncluded(group) || !chunks.length) {
+                chunks.push([group]);
+            } else {
+                chunks[chunks.length - 1].push(group);
+            }
+        }
+
+        const placed = new Set();
+        const result = [];
+        // Chunks waiting for their place: after the groups of the elements before their host in the same container.
+        let waiting = [];
+
+        for (const entry of articles) {
+            waiting = waiting.filter(({ chunk, container, index }) => {
+                const at = container.elements.findIndex((element) => element.id === entry.parentId);
+                const next = !isNested(entry) || at > index;
+
+                if (next) {
+                    result.push(...chunk);
+                }
+
+                return !next;
+            });
+
+            result.push(entry);
+
+            for (const chunk of chunks) {
+                const index = chunk[0].parentId ? entry.elements.findIndex((element) => element.id === chunk[0].parentId) : -1;
+
+                if (!placed.has(chunk) && index !== -1) {
+                    placed.add(chunk);
+                    waiting.push({ chunk, container: entry, index });
+                }
+            }
+        }
+
+        return [...result, ...waiting.flatMap(({ chunk }) => chunk), ...chunks.filter((chunk) => !placed.has(chunk)).flat()];
+    }
+
+    // "Included in Module "Boxes" · stored on "Blocks"".
+    function includedLabel(group) {
+        const host = group.parentId ? elementData(group.parentId) : null;
+        const pages = [...new Set(group.elements.map((element) => element.included?.page).filter(Boolean))];
+        const label = host ? t('included_content', { type: host.typeLabel, title: host.summary || '' }) : t('included_short');
+
+        return pages.length === 1 ? label + ' · ' + t('stored_on', { page: pages[0] }) : label;
     }
 
     // ------------------------------------------------------------------ the page in the frame
